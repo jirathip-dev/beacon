@@ -3,8 +3,7 @@ use crate::status::Status;
 use crate::{out, probe};
 use std::time::Duration;
 
-/// Runs every check of `host` once, concurrently, and prints one line per check in config order.
-/// Returns true when all are up.
+/// Runs every check of `host` once and returns true when all are up.
 pub fn round(host: &Host) -> bool {
     let results: Vec<_> = std::thread::scope(|s| {
         let runs: Vec<_> = host

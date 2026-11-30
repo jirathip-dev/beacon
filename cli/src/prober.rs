@@ -14,8 +14,7 @@ use std::time::{Duration, Instant};
 pub const EVERY_S: u64 = 60;
 const PROBERS: usize = 4;
 
-/// Probes `monitors` every 60 s on four threads, each writing its monitors' ring files under `dir`;
-/// a thread ends when `record` returns false.
+/// Probes `monitors` every 60 s on four threads until `record` returns false.
 pub fn run<'s>(
     s: &'s Scope<'s, '_>,
     generation: u64,

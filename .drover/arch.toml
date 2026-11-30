@@ -67,3 +67,10 @@ max_file_lines = 150
 [[size]]
 paths = ["cli/src/serve/**"]
 max_file_lines = 160
+
+[docs]
+paths = ["docs/**/*.md", "README.md"]
+watch = ["cli/src/config.rs", "cli/tests/config.rs"]
+
+[comments]
+policy = "strict"
