@@ -1,6 +1,6 @@
-gui/501/dev.drover.clean = {
+gui/501/dev.drover.housekeep = {
 	active count = 1
-	path = /Users/owner/Library/LaunchAgents/dev.drover.clean.plist
+	path = /Users/owner/Library/LaunchAgents/dev.drover.housekeep.plist
 	type = LaunchAgent
 	state = not running
 
@@ -8,7 +8,7 @@ gui/501/dev.drover.clean = {
 	arguments = {
 		/bin/sh
 		-c
-		exec run-dev.drover.clean
+		exec run-dev.drover.housekeep
 	}
 
 	inherited environment = {
@@ -23,9 +23,9 @@ gui/501/dev.drover.clean = {
 	last exit code = 0
 
 	event triggers = {
-		dev.drover.clean.268435473 => {
+		dev.drover.housekeep.268435473 => {
 			keepalive = 0
-			service = dev.drover.clean
+			service = dev.drover.housekeep
 			stream = com.apple.launchd.calendarinterval
 			monitor = com.apple.UserEventAgent-Aqua
 			descriptor = {

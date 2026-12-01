@@ -55,7 +55,7 @@ fn launchd_listing_leaves_out_apple_application_and_beacon_and_reads_pid_and_sta
             "dev.shed.serve",
             "dev.cooee.cooee",
             "dev.drover.tick",
-            "dev.drover.clean",
+            "dev.drover.housekeep",
             "com.jirathip.boat-rt",
             "com.jirathip.ttyd",
             "actions.runner.jirathip-dev-shed.shed-mini",
@@ -74,7 +74,7 @@ fn launchd_print_gives_keepalive_interval_calendar_and_on_demand() {
     let kind = |l: &str| print(l).unwrap().kind;
     assert_eq!(kind("dev.shed.serve"), Kind::KeepAlive);
     assert_eq!(kind("dev.drover.tick"), Kind::Scheduled(300));
-    assert_eq!(kind("dev.drover.clean"), Kind::Scheduled(86_400));
+    assert_eq!(kind("dev.drover.housekeep"), Kind::Scheduled(86_400));
     assert_eq!(
         kind("actions.runner.jirathip-dev-shed.shed-mini"),
         Kind::OnDemand
@@ -103,7 +103,7 @@ fn a_scheduled_job_whose_last_exit_failed_is_down() {
         fixture("launchd/list").replace("-\t0\tcom.jirathip.boat-rt", "-\t1\tcom.jirathip.boat-rt");
     let r = rows(&failing, &BTreeMap::new());
     assert_eq!(verdict(&r, "com.jirathip.boat-rt"), down("last exit 1"));
-    assert_eq!(verdict(&r, "dev.drover.clean"), down("last exit 1"));
+    assert_eq!(verdict(&r, "dev.drover.housekeep"), down("last exit 1"));
     assert_eq!(verdict(&r, "dev.drover.tick"), up("running"));
     let r = rows(&fixture("launchd/list"), &BTreeMap::new());
     assert_eq!(verdict(&r, "com.jirathip.boat-rt"), up("last exit 0"));
@@ -407,7 +407,7 @@ fn serve_reports_launchd_jobs_in_status_with_name_and_group_and_follows_a_change
         (&json!("com.jirathip.ttyd"), None)
     );
     assert_eq!(checks["job-dev-gone"]["message"], "not loaded");
-    assert_eq!(checks["job-dev-drover-clean"]["status"], "down");
+    assert_eq!(checks["job-dev-drover-housekeep"]["status"], "down");
     assert!(checks.get("job-com-jirathip-caffeinate").is_none());
     assert!(checks.get("job-dev-old").is_none());
     assert!(checks.get("job-dev-beacon-serve").is_none());
@@ -660,7 +660,7 @@ fn jobs_lists_each_job_with_its_review_and_status() {
     );
     assert_eq!(line("dev.old"), "removed - dev.old not loaded");
     assert_eq!(
-        line("dev.drover.clean"),
-        "unreviewed down dev.drover.clean last exit 1"
+        line("dev.drover.housekeep"),
+        "unreviewed down dev.drover.housekeep last exit 1"
     );
 }

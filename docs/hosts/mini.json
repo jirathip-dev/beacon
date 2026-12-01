@@ -51,9 +51,11 @@
         "actions.runner.jirathip-dev-cooee.mini-cooee": {"keep":{"name":"actions.runner.jirathip-dev-cooee.mini-cooee","group":"Mini","running":true}},
         "actions.runner.jirathip-dev-shed.shed-mini": {"keep":{"name":"actions.runner.jirathip-dev-shed.shed-mini","group":"Mini","running":true}},
         "dev.cooee.cooee": {"keep":{"name":"dev.cooee.cooee","group":"Mini"}},
-        "dev.drover.clean": {"keep":{"name":"dev.drover.clean","group":"Mini"}},
-        "dev.drover.fast": {"keep":{"name":"dev.drover.fast","group":"Mini"}},
+        "dev.drover.clean": "removed",
+        "dev.drover.fast": "removed",
+        "dev.drover.housekeep": {"keep":{"name":"dev.drover.housekeep","group":"Mini"}},
         "dev.drover.serve": {"keep":{"name":"dev.drover.serve","group":"Mini"}},
+        "dev.drover.service": {"keep":{"name":"dev.drover.service","group":"Mini","running":true}},
         "dev.drover.tick": {"keep":{"name":"dev.drover.tick","group":"Mini"}},
         "dev.drover.update": {"keep":{"name":"dev.drover.update","group":"Mini"}},
         "dev.shed.serve": {"keep":{"name":"dev.shed.serve","group":"Mini"}}
