@@ -407,7 +407,7 @@ fn serve_reports_launchd_jobs_in_status_with_name_and_group_and_follows_a_change
         (&json!("com.jirathip.ttyd"), None)
     );
     assert_eq!(checks["job-dev-gone"]["message"], "not loaded");
-    assert_eq!(checks["job-dev-drover-clean"]["status"], "down");
+    assert_eq!(checks["job-dev-drover-housekeep"]["status"], "down");
     assert!(checks.get("job-com-jirathip-caffeinate").is_none());
     assert!(checks.get("job-dev-old").is_none());
     assert!(checks.get("job-dev-beacon-serve").is_none());
