@@ -22,8 +22,8 @@ PR that created the file. No PR is open; the queue holds #58 (lessons) and this 
 | `cli/src/main.rs` | 9 | 0 | four added a command; the others changed a flag, the usage text or the tuple all commands share | one file per command; frozen |
 | `README.md` | 8 | 2 | each CLI feature added to the CLI section, five of them to the one serve paragraph | an index, frozen; the text in `docs/`, one file per area |
 | `cli/src/lib.rs` | 8 | 3 | every PR only added `pub mod` lines | written by a script from the folder |
-| `cli/src/serve.rs` | 7 | 11 | each feature added a thread, its state and its route inside one 290-line function | a folder: a hub and one file per part |
-| `.github/workflows/ci.yml` | 5 | 2 | a job or a step for one area: TestFlight, the app icon, caches, lints | one workflow per area |
+| `serve.rs` (removed) | 7 | 11 | each feature added a thread, its state and its route inside one 290-line function | a folder: a hub and one file per part |
+| `ci.yml` (removed) | 5 | 2 | a job or a step for one area: TestFlight, the app icon, caches, lints | one workflow per area |
 | the cap file | 5 | 0 | created, then four raises of its one number | frozen; a raise is a new file (#68 later removed the cap) |
 | `cli/Cargo.toml` | 5 | 2 | dependencies for serve, notify and TLS, the lints table, the budget feature | shared, 70 lines |
 | `cli/src/install.rs` | 5 | 0 | created, ported to Linux, lints, the log folder, `--notify` passed on | shared, 110 lines |

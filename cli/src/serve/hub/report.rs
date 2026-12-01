@@ -7,8 +7,7 @@ use crate::notify::Event;
 use crate::status::Status;
 
 impl Hub {
-    /// One result of a check, rule or monitor: to the notifier, the history and `/status`.
-    /// False when `generation` is over: the caller's thread ends.
+    /// Reports one result to the notifier, history and `/status`; false once `generation` is over.
     pub fn report(&self, generation: u64, of: Of, status: Status, message: String) -> bool {
         let mut l = lock(&self.live);
         if l.config.generation != generation {

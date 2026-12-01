@@ -23,7 +23,7 @@ new name?
 - `cli/src/main.rs` holds the usage text of all five commands, the `match` over them and `target()`, a flag
   parser that returns a five-part tuple to `run`, `serve` and `install` alike. A flag for one command edits all
   three places. `jobs/cli.rs` parses `--config` and `--host` a second time.
-- `cli/src/serve.rs` is 492 lines, about 290 of them the one function `serve()`. A feature adds a thread, a field to
+- `serve.rs` is 492 lines, about 290 of them the one function `serve()`. A feature adds a thread, a field to
   `Live` or a local mutex, and an arm to the route `match`. The same three calls (the notifier's tracker, then the
   history, then the status body) are written out for checks and rules, again for monitors, again for jobs.
 - `README.md` is 70 lines and 31 of them are one bullet, `beacon serve`, which five PRs extended.
@@ -99,7 +99,7 @@ new name?
 
 Run here, on a throwaway copy of 428da16 with drover's own `arch-check`:
 
-- The slice 0 script rewrote `cli/src/lib.rs` with no difference, and after a new `cli/src/zzz.rs` it added
+- The slice 0 script rewrote `cli/src/lib.rs` with no difference, and after a new `zzz.rs` it added
   `pub mod zzz;` in order.
 - With the slice 0 lines below: `arch-check: 234 files, 0 violations`.
 - Each rule failed when broken: a line added to `README.md`, to the cap file or to the M0 ADR; a `pub mod` line
@@ -181,7 +181,7 @@ mods = ["crate::cmd", "beacon::cmd"]
 may_use = ["lib"]
 ```
 
-Slice 2, serve. `cli/src/serve.rs` is deleted; the two lists are generated. `cmd`'s `may_use` becomes
+Slice 2, serve. `serve.rs` is deleted; the two lists are generated. `cmd`'s `may_use` becomes
 `["lib", "serve"]`:
 
 ```toml

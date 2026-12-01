@@ -41,7 +41,7 @@ cli/src/
   prober.rs  rules.rs  run.rs  sampler.rs  state.rs             as today
 ```
 
-`jobs/cli.rs` becomes `cmd/jobs.rs`. `cli/src/serve.rs` is deleted. Public paths that tests import
+`jobs/cli.rs` becomes `cmd/jobs.rs`. `serve.rs` is deleted. Public paths that tests import
 (`beacon::status`, `beacon::notify`, `beacon::jobs`, `beacon::probe` and the rest) do not change.
 
 ## What `sh scripts/gen.sh` writes
