@@ -11,7 +11,7 @@ generated = [
     "cli/src/serve/each/mod.rs",
 ]
 generate = "sh scripts/gen.sh"
-shared = ["cli/Cargo.toml", "cli/src/install.rs", "cli/src/status.rs"]
+shared = ["cli/Cargo.toml", "cli/src/install.rs", "cli/src/status.rs", ".drover/arch.toml"]
 
 [[collect]]
 dir = "docs"
@@ -67,6 +67,10 @@ max_file_lines = 150
 [[size]]
 paths = ["cli/src/serve/**"]
 max_file_lines = 160
+
+[[size]]
+paths = [".drover/arch.toml"]
+max_file_lines = 120
 
 [docs]
 paths = ["docs/**/*.md", "README.md"]
