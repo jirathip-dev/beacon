@@ -1,0 +1,26 @@
+on = ["head"]
+
+[[step]]
+name = "p99-loop"
+timeout = "30m"
+run = '''
+set -eu
+base=$(git merge-base HEAD refs/heads/staging 2>/dev/null || true)
+if [ -n "$base" ] && git diff --quiet "$base" HEAD -- cli/tests/budget.rs cli/src/serve .drover/pipelines/budget.toml; then
+  echo "no budget or serve change since staging: skipped"
+  exit 0
+fi
+cd cli
+t=status_and_metrics_p99_is_at_most_2_ms_for_50_clients_with_a_hung_host_and_a_slow_disk
+for i in $(seq 1 20); do
+  echo "run $i"
+  cargo test --test budget "$t" -- --exact --nocapture
+done
+if BEACON_OVER_BUDGET=slow cargo test --features over-budget --test budget "$t" -- --exact --nocapture > slow.log 2>&1; then
+  cat slow.log
+  echo "p99 passed with a 3 ms delay injected" >&2
+  exit 1
+fi
+cat slow.log
+grep -E 'p99 .* > 2 ms' slow.log
+'''

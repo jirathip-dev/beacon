@@ -1,0 +1,7 @@
+on = ["head"]
+
+[[step]]
+name = "swift"
+needs = ["os:macos"]
+timeout = "30m"
+run = "sh scripts/swift-check.sh"

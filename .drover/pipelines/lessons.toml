@@ -1,0 +1,7 @@
+on = ["head"]
+
+[[step]]
+name = "screen-body"
+heavy = false
+timeout = "5m"
+run = "sh scripts/lessons/screen-body.sh || echo 'would-fail: screen-body (shadow, never fails)'"
