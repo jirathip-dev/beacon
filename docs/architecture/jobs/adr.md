@@ -168,5 +168,5 @@ touch were edited by 5 or more PRs in the last 14 days, and the design keeps out
 - `serve.rs` (5): one spawned thread and one hand-over on reload. The thread's body is `jobs::watch`.
 - `README.md` (6): the two setup paragraphs change and one line links to a new `docs/jobs.md`, which holds
   the command's reference.
-- `app/Beacon/Views.swift` (5): not edited. Unreviewed is an ordinary group card; the rows are built in
+- The app's views file (5): not edited. Unreviewed is an ordinary group card; the rows are built in
   `BeaconKit`.

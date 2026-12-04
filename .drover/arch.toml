@@ -3,6 +3,7 @@ frozen = [
     ".github/workflows/ci.yml",
     "docs/architecture/beacon/adr.md",
     "cli/src/main.rs",
+    "app/Beacon/Views.swift",
 ]
 generated = [
     "cli/src/lib.rs",
@@ -24,6 +25,14 @@ glob = "*/README.md"
 [[collect]]
 dir = "cli/src/cmd"
 glob = "*.rs"
+
+[[collect]]
+dir = "app/Beacon/Screens"
+glob = "*.swift"
+
+[[collect]]
+dir = "app/Beacon/Parts"
+glob = "*.swift"
 
 [[layer]]
 name = "lib"
@@ -51,6 +60,26 @@ reason = "a part reports to the hub and never names another part"
 pattern = "each::"
 paths = ["cli/src/serve/once/*.rs", "cli/src/serve/each/*.rs"]
 reason = "a part reports to the hub and never names another part"
+
+[[ban]]
+pattern = "import "
+paths = ["app/Beacon/*.swift"]
+except = ["app/Beacon/BeaconApp.swift", "app/Beacon/Root.swift", "app/Beacon/Nav.swift"]
+reason = "a view is one file in Screens/ or Parts/; the top folder holds the app, Root and Nav only"
+
+[[ban]]
+pattern = "Model"
+paths = ["app/Beacon/Parts/*.swift"]
+reason = "a part takes values and closures; only a screen reads the model"
+
+[[ban]]
+pattern = "Nav"
+paths = ["app/Beacon/Parts/*.swift"]
+reason = "a part takes values and closures; only a screen opens a screen"
+
+[[size]]
+paths = ["app/Beacon/Root.swift"]
+max_file_lines = 70
 
 [[size]]
 paths = ["cli/Cargo.toml"]

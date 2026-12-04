@@ -1,7 +1,7 @@
 #!/bin/sh
 # Each ScrollView or .presentationDetents sheet in a file needs a .screenBody(); exits 1 with file:line otherwise.
 cd "$(dirname "$0")/../.."
-test "$#" -gt 0 || set -- app/Beacon/*.swift
+test "$#" -gt 0 || set -- app/Beacon/*.swift app/Beacon/*/*.swift
 fail=0
 for f in "$@"; do
   awk -v f="$f" '

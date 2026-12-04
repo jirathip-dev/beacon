@@ -5,9 +5,7 @@ import SwiftUI
 struct HostDetail: View {
     let model: Model
     let name: String
-    let host: Host
-    let close: () -> Void
-    let open: (HistoryTarget) -> Void
+    @Environment(Nav.self) private var nav
     @State private var shown: (body: MetricsBody, etag: String?)?
     @State private var note: Note?
     @State private var chart: Series?
@@ -15,16 +13,18 @@ struct HostDetail: View {
 
     enum Note { case notServed, unreachable(String) }
 
+    var host: Host? { model.config?.hosts?[name] }
+
     var body: some View {
         VStack(spacing: 0) {
-            Header(title: name, back: "monitors", close: close)
+            Header(title: name, back: "monitors", close: nav.back)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     metrics
                     let rows = model.snapshot?.rows.filter { model.host(of: $0) == name } ?? []
                     if !rows.isEmpty {
                         GroupCard(name: "checks on \(name)", rows: rows, ruled: false) { row in
-                            model.history(of: row).map { t in { open(t) } }
+                            model.history(of: row).map { t in { nav.push(HistoryScreen(model: model, target: t, monitor: nil)) } }
                         }
                     }
                 }
@@ -33,6 +33,7 @@ struct HostDetail: View {
             }
         }
         .background(T.bg)
+        .onChange(of: host == nil, initial: true) { if $1 { nav.back() } }
         .task(id: phase) {
             while phase == .active, !Task.isCancelled {
                 await fetch()
@@ -41,7 +42,7 @@ struct HostDetail: View {
         }
         .sheet(item: $chart) { s in
             if let b = shown?.body {
-                ChartSheet(series: b.series(order: host.disks).first { $0.id == s.id } ?? s, t: b.t, host: name) {
+                ChartSheet(series: b.series(order: host?.disks).first { $0.id == s.id } ?? s, t: b.t, host: name) {
                     chart = nil
                 }
             }
@@ -49,6 +50,7 @@ struct HostDetail: View {
     }
 
     func fetch() async {
+        guard let host else { return }
         switch await HostMetrics().fetch(host.metricsURL, etag: shown?.etag, timeout: host.timeout_s ?? 5) {
         case .fresh(let body, let etag): (shown, note) = ((body, etag), nil)
         case .unchanged: note = nil
@@ -67,7 +69,7 @@ struct HostDetail: View {
             Card {
                 HStack { Text("~ host").foregroundStyle(T.fg); Spacer(); Text("last 1h").foregroundStyle(T.mute) }
                     .padding(.horizontal, 12).padding(.vertical, 8)
-                ForEach(b.series(order: host.disks)) { s in
+                ForEach(b.series(order: host?.disks)) { s in
                     T.line.frame(height: 1)
                     MetricRow(series: s, sub: sub(s, b), t: b.t, dim: dim)
                         .contentShape(Rectangle())

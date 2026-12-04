@@ -14,7 +14,7 @@ struct HistoryScreen: View {
     let model: Model
     let target: HistoryTarget
     let monitor: Monitor?
-    let close: () -> Void
+    @Environment(Nav.self) private var nav
     @State private var shown: (body: HistoryBody, etag: String?, at: Int)?
     @State private var times: (body: TimesBody, etag: String?)?
     @State private var note: HostDetail.Note?
@@ -26,7 +26,7 @@ struct HistoryScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Header(title: target.title, sub: target.sub, back: target.check == nil ? "monitors" : target.host ?? "", close: close)
+            Header(title: target.title, sub: target.sub, back: target.check == nil ? "monitors" : target.host ?? "", close: nav.back)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) { content }
                     .font(T.font()).screenBody()
