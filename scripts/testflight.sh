@@ -4,6 +4,17 @@ set -euo pipefail
 : "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${ASC_KEY_P8:?}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+upload=${TESTFLIGHT_UPLOAD:-true}
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+  kc="$tmp/build.keychain-db"
+  kcpw=$(openssl rand -hex 16)
+  trap 'security delete-keychain "$kc" 2>/dev/null; rm -rf "$tmp"' EXIT
+  security create-keychain -p "$kcpw" "$kc"
+  security set-keychain-settings "$kc"
+  security unlock-keychain -p "$kcpw" "$kc"
+  security list-keychains -d user -s "$kc"
+  security default-keychain -d user -s "$kc"
+fi
 export ASC_KEY_PATH="$tmp/AuthKey.p8"
 LOG="$tmp/xcodebuild.log"
 touch "$LOG"
@@ -71,7 +82,7 @@ cat > "$tmp/export.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>method</key><string>app-store-connect</string>
-  <key>destination</key><string>upload</string>
+  <key>destination</key><string>$([ "$upload" = true ] && echo upload || echo export)</string>
   <key>signingStyle</key><string>automatic</string>
   <key>teamID</key><string>$team</string>
   <key>manageAppVersionAndBuildNumber</key><false/>
@@ -81,4 +92,8 @@ xcodebuild -exportArchive -archivePath "$tmp/Beacon.xcarchive" -exportOptionsPli
   -exportPath "$tmp/export" -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
   -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee -a "$LOG"
 
-echo "Beacon $version ($build) uploaded to TestFlight: https://appstoreconnect.apple.com/apps/$app/testflight/ios"
+if [ "$upload" = true ]; then
+  echo "Beacon $version ($build) uploaded to TestFlight: https://appstoreconnect.apple.com/apps/$app/testflight/ios"
+else
+  echo "Beacon $version ($build) built and exported, not uploaded"
+fi

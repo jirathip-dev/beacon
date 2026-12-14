@@ -38,6 +38,19 @@ puts it on the phone. The recipe is Cooee's (jirathip-dev/cooee `docs/testflight
 The build declares that it uses no non-exempt encryption (only HTTPS), so TestFlight doesn't ask about export
 compliance for each build.
 
+## Running on GitHub
+
+`.github/workflows/testflight.yml` runs the same `scripts/testflight.sh` on a GitHub `macos-latest` runner of the
+public mirror `jirathip-dev/beacon`. It starts only by hand or by dispatch (`workflow_dispatch`) and takes two inputs:
+`ref`, the commit sha to build (default the dispatched ref), and `upload` (default `false`). With `upload` off the
+script archives and exports the signed build without sending it to TestFlight; with it on, it uploads as the local
+pipeline does. On the runner the script signs in a throwaway keychain of its own, deleted when it ends.
+
+The owner sets `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (the same values as the fleet secrets) once as Actions
+secrets on `jirathip-dev/beacon`. Where TestFlight runs is picked in fleet.toml alone:
+`[fleet.beacon.pipeline.testflight] on = "local"` keeps the step above on the fleet's Mac host, `on = "mirror:github"`
+dispatches this workflow at the run's sha instead. The owner's approve tap stays on drover's side either way.
+
 ## Checking the token script without a key
 
 `scripts/asc-token.swift` signs the App Store Connect token. With a throwaway key it prints a three-part JWT:
