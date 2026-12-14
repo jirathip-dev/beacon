@@ -188,7 +188,7 @@ fn mini_config_is_valid_and_every_check_is_valid_sh() {
         running,
         [
             "actions.runner.jirathip-dev-cooee.mini-cooee",
-            "actions.runner.jirathip-dev-shed.shed-mini",
+            "actions.runner.jirathip-dev-shed.runner-1",
             "dev.drover.service"
         ]
     );

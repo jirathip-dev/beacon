@@ -1,6 +1,6 @@
-gui/501/actions.runner.jirathip-dev-shed.shed-mini = {
+gui/501/actions.runner.jirathip-dev-shed.runner-1 = {
 	active count = 1
-	path = /Users/owner/Library/LaunchAgents/actions.runner.jirathip-dev-shed.shed-mini.plist
+	path = /Users/user/Library/LaunchAgents/actions.runner.jirathip-dev-shed.runner-1.plist
 	type = LaunchAgent
 	state = running
 
@@ -8,7 +8,7 @@ gui/501/actions.runner.jirathip-dev-shed.shed-mini = {
 	arguments = {
 		/bin/sh
 		-c
-		exec run-actions.runner.jirathip-dev-shed.shed-mini
+		exec run-actions.runner.jirathip-dev-shed.runner-1
 	}
 
 	inherited environment = {

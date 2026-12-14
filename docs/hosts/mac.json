@@ -49,7 +49,7 @@
       ],
       "jobs": {
         "actions.runner.jirathip-dev-cooee.mini-cooee": {"keep":{"name":"actions.runner.jirathip-dev-cooee.mini-cooee","group":"Mini","running":true}},
-        "actions.runner.jirathip-dev-shed.shed-mini": {"keep":{"name":"actions.runner.jirathip-dev-shed.shed-mini","group":"Mini","running":true}},
+        "actions.runner.jirathip-dev-shed.runner-1": {"keep":{"name":"actions.runner.jirathip-dev-shed.runner-1","group":"Mini","running":true}},
         "dev.cooee.cooee": {"keep":{"name":"dev.cooee.cooee","group":"Mini"}},
         "dev.drover.clean": "removed",
         "dev.drover.fast": "removed",

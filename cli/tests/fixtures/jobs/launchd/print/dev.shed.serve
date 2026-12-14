@@ -1,6 +1,6 @@
 gui/501/dev.shed.serve = {
 	active count = 1
-	path = /Users/owner/Library/LaunchAgents/dev.shed.serve.plist
+	path = /Users/user/Library/LaunchAgents/dev.shed.serve.plist
 	type = LaunchAgent
 	state = running
 

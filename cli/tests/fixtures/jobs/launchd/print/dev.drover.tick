@@ -1,6 +1,6 @@
 gui/501/dev.drover.tick = {
 	active count = 1
-	path = /Users/owner/Library/LaunchAgents/dev.drover.tick.plist
+	path = /Users/user/Library/LaunchAgents/dev.drover.tick.plist
 	type = LaunchAgent
 	state = running
 

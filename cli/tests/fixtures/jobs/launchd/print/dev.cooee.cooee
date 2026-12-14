@@ -1,6 +1,6 @@
 gui/501/dev.cooee.cooee = {
 	active count = 1
-	path = /Users/owner/Library/LaunchAgents/dev.cooee.cooee.plist
+	path = /Users/user/Library/LaunchAgents/dev.cooee.cooee.plist
 	type = LaunchAgent
 	state = not running
 

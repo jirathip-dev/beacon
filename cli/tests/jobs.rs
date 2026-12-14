@@ -58,7 +58,7 @@ fn launchd_listing_leaves_out_apple_application_and_beacon_and_reads_pid_and_sta
             "dev.drover.housekeep",
             "com.jirathip.boat-rt",
             "com.jirathip.ttyd",
-            "actions.runner.jirathip-dev-shed.shed-mini",
+            "actions.runner.jirathip-dev-shed.runner-1",
             "com.jirathip.caffeinate",
         ]
     );
@@ -76,7 +76,7 @@ fn launchd_print_gives_keepalive_interval_calendar_and_on_demand() {
     assert_eq!(kind("dev.drover.tick"), Kind::Scheduled(300));
     assert_eq!(kind("dev.drover.housekeep"), Kind::Scheduled(86_400));
     assert_eq!(
-        kind("actions.runner.jirathip-dev-shed.shed-mini"),
+        kind("actions.runner.jirathip-dev-shed.runner-1"),
         Kind::OnDemand
     );
     assert_eq!(print("dev.drover.tick").unwrap().runs, "170");
@@ -141,7 +141,7 @@ fn a_scheduled_job_that_misses_2_intervals_is_down_until_it_runs_again() {
 
 #[test]
 fn an_on_demand_job_is_down_only_when_stopped_after_a_failure_unless_kept_running() {
-    let runner = "actions.runner.jirathip-dev-shed.shed-mini";
+    let runner = "actions.runner.jirathip-dev-shed.runner-1";
     let stopped = fixture("launchd/list").replace("734\t0\tactions", "-\t0\tactions");
     assert_eq!(
         verdict(&rows(&fixture("launchd/list"), &BTreeMap::new()), runner),

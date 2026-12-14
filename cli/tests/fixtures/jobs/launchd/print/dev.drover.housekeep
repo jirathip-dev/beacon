@@ -1,6 +1,6 @@
 gui/501/dev.drover.housekeep = {
 	active count = 1
-	path = /Users/owner/Library/LaunchAgents/dev.drover.housekeep.plist
+	path = /Users/user/Library/LaunchAgents/dev.drover.housekeep.plist
 	type = LaunchAgent
 	state = not running
 
