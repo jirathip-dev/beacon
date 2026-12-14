@@ -271,3 +271,29 @@ fn a_route_that_fails_shows_failing_with_its_error_and_the_retry_a_minute_on() {
         "{s}"
     );
 }
+
+#[test]
+fn a_crash_record_appended_to_a_service_log_opens_its_signal_on_the_hub() {
+    let dir = scratch("service-tail");
+    let log = dir.join("svc.log");
+    std::fs::write(&log, "{\"beacon\":1,\"kind\":\"panic\",\"service\":\"svc\",\"at\":\"2026-12-14T09:00:00Z\",\"message\":\"old\"}\n").unwrap();
+    let source = json!({ "kind": "service", "log": "~/svc.log", "route": "off" });
+    let block = json!({ "hub": "box", "sources": { "svc": source } });
+    let serve = start(&dir, &config(&dir, Some(block)));
+    wait_for("the first offset", || {
+        state(&dir).join("tail/svc.json").exists()
+    });
+    let mut f = std::fs::OpenOptions::new().append(true).open(&log).unwrap();
+    f.write_all(b"booting\n{\"beacon\":1,\"kind\":\"crash\",\"service\":\"svc\",\"at\":\"2026-12-14T09:12:03Z\",\"fingerprint\":\"main.rs:9\",\"message\":\"gone\"}\n").unwrap();
+    let s = first_signal(&serve.addr);
+    assert_eq!(
+        (&s["source"], &s["fingerprint"], &s["title"], &s["count"]),
+        (
+            &json!("svc"),
+            &json!("main.rs:9"),
+            &json!("crash at main.rs:9: gone"),
+            &json!(1)
+        )
+    );
+    assert_eq!(signals(&serve.addr)["signals"].as_array().unwrap().len(), 1);
+}

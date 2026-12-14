@@ -428,7 +428,7 @@ mod at {
     }
 }
 
-fn unix(s: &str) -> Option<u64> {
+pub(crate) fn unix(s: &str) -> Option<u64> {
     let n = |from: usize, to: usize| s.get(from..to)?.parse::<i64>().ok();
     let (y, m, d) = (n(0, 4)?, n(5, 7)?, n(8, 10)?);
     let (h, mi, sec) = (n(11, 13)?, n(14, 16)?, n(17, 19)?);

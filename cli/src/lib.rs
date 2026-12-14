@@ -17,6 +17,7 @@ pub mod rules;
 pub mod run;
 pub mod sampler;
 pub mod serve;
+pub mod service;
 pub mod signal;
 pub mod sources;
 pub mod state;
