@@ -83,6 +83,30 @@ import XCTest
         try shot("check-history")
     }
 
+    /// The signals key, the Signals screen, a swiped row, a refused mute, a resolve and the resolved fold.
+    func testSignals() throws {
+        launchOnFixtures()
+        let key = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '[signals'")).firstMatch
+        XCTAssert(key.waitForExistence(timeout: 10))
+        key.tap()
+        XCTAssert(app.staticTexts["not sent while muted"].waitForExistence(timeout: 10))
+        try shot("signals")
+        let deploy = app.staticTexts["deploy of web failed"]
+        deploy.swipeLeft()
+        XCTAssert(app.buttons["mute"].waitForExistence(timeout: 5))
+        try shot("signals-swiped")
+        app.buttons["mute"].tap()
+        XCTAssert(app.staticTexts["✕ mute failed · refused by the fixture"].waitForExistence(timeout: 10))
+        try shot("signals-failed")
+        deploy.swipeLeft()
+        XCTAssert(app.buttons["resolve"].waitForExistence(timeout: 5))
+        app.buttons["resolve"].tap()
+        XCTAssert(deploy.waitForNonExistence(timeout: 10))
+        app.buttons["[show]"].tap()
+        XCTAssert(deploy.waitForExistence(timeout: 5))
+        try shot("signals-resolved")
+    }
+
     /// Waits for `element`, answering the notification alert iOS may show over SpringBoard at any point.
     func appears(_ element: XCUIElement, timeout: TimeInterval = 30) -> Bool {
         let allow = springboard.alerts.buttons["Allow"]

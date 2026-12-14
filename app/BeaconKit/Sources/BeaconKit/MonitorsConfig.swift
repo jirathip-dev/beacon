@@ -6,8 +6,9 @@ public struct MonitorsConfig: Decodable, Sendable {
     public let hosts: [String: Host]?
     /// The host whose serve probes the http/tcp monitors and keeps their history (ADR H1).
     public let prober: String?
+    public let signals: SignalsConfig?
 
-    enum CodingKeys: String, CodingKey { case version, monitors, hosts, prober }
+    enum CodingKeys: String, CodingKey { case version, monitors, hosts, prober, signals }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -19,6 +20,7 @@ public struct MonitorsConfig: Decodable, Sendable {
         monitors = try c.decode([Monitor].self, forKey: .monitors)
         hosts = try c.decodeIfPresent([String: Host].self, forKey: .hosts)
         prober = try c.decodeIfPresent(String.self, forKey: .prober)
+        signals = try c.decodeIfPresent(SignalsConfig.self, forKey: .signals)
     }
 }
 

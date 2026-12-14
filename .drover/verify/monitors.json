@@ -15,5 +15,6 @@
   "hosts": {
     "macmini": { "url": "http://127.0.0.1:PORT/status", "timeout_s": 5, "checks": [] },
     "mini": { "url": "http://127.0.0.1:LIVE/status", "timeout_s": 5, "disks": ["/"], "checks": [] }
-  }
+  },
+  "signals": { "hub": "macmini", "fleet": "beacon", "sources": { "beacon": { "kind": "checks", "route": "cooee" } } }
 }

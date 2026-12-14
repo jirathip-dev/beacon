@@ -7,7 +7,9 @@ struct MonitorList: View {
     @Environment(Nav.self) private var nav
     var body: some View {
         VStack(spacing: 0) {
-            TopBar(title: "beacon", key: "cfg", action: openSettings)
+            TopBar(title: "beacon", key: "cfg", action: openSettings, extra: model.config?.hub.map { hub in
+                Key(title: "signals", count: model.newSignals) { nav.push(Signals(model: model, hub: hub.name)) }
+            })
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if let snapshot = model.snapshot {

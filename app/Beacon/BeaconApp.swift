@@ -36,6 +36,9 @@ func scheduleRefresh() {
     /// The monitor count while the first check after a config change is out.
     private(set) var checking: Int?
     private(set) var config: MonitorsConfig?
+    /// The hub's last `GET /signals` body with its ETag and when it was last confirmed; only fetched in the foreground.
+    private(set) var signals: (body: SignalsBody, etag: String?, at: Int)?
+    private(set) var signalsNote: HostDetail.Note?
     let store = ConfigStore()
     private let refresher = Refresher()
     private var inFlight: Task<Void, Never>?
@@ -75,6 +78,21 @@ func scheduleRefresh() {
         }
     }
 
+    /// The count of new signals; nil until the hub has answered, or while it does not.
+    var newSignals: Int? { signalsNote == nil ? signals?.body.signals(.new).count : nil }
+
+    func fetchSignals() async {
+        guard let hub = config?.hub else { (signals, signalsNote) = (nil, nil); return }
+        let now = Int(Date.now.timeIntervalSince1970)
+        switch await HostMetrics().fetch(hub.host.signalsURL, etag: signals?.etag, timeout: hub.host.timeout_s ?? 5,
+                                         decode: SignalsBody.decode) {
+        case .fresh(let body, let etag): (signals, signalsNote) = ((body, etag, now), nil)
+        case .unchanged: signals?.at = now; signalsNote = nil
+        case .notServed: (signals, signalsNote) = (nil, .notServed)
+        case .unreachable(let why): signalsNote = .unreachable(why)
+        }
+    }
+
     func refresh(background: Bool = false) async {
         if let inFlight { return await inFlight.value }
         let task = Task { await run(background: background) }
@@ -103,7 +121,7 @@ func scheduleRefresh() {
         snapshot = next
         checking = nil
         WidgetCenter.shared.reloadAllTimelines()
-        guard background else { return }
+        guard background else { return await fetchSignals() }
         for alert in alerts(from: previous, to: next.rows) {
             let content = UNMutableNotificationContent()
             (content.title, content.body) = (alert.title, alert.body)

@@ -84,7 +84,7 @@ Heartbeat rows (macmini, mini) end in a mute `›` and open their host's detail.
 ## Evidence
 
 - Screenshots: native shots are 1170 px wide (390 pt at 3×). Make the 390 px copies with
-  `for f in first-run list unreviewed settings widgets host-detail chart-1h chart-24h host-not-served monitor-history monitor-1h monitor-30d host-checks check-history; do sips --resampleWidth 390 "shots/$f.png" --out "shots/$f-390.png" >/dev/null; done`.
+  `for f in first-run list unreviewed settings widgets host-detail chart-1h chart-24h host-not-served monitor-history monitor-1h monitor-30d host-checks check-history signals signals-swiped signals-failed signals-resolved; do sips --resampleWidth 390 "shots/$f.png" --out "shots/$f-390.png" >/dev/null; done`.
   `shots/widget-small.png` and `shots/widget-medium.png` are the widgets cropped from the home screen at native scale.
 - Transcript: `shots/drive.log` (xcodebuild, with every `Test Case … passed|failed` line), `shots/build.log`, `shots/server.log` (each GET the app and widget made, with its status) and `shots/live.log` (the live serve).
 - Exit codes to record: `up.sh` (0 and `READY`), Doctor (0 and `DOCTOR OK`), the Drive xcodebuild (`drive exit=0`, `** TEST SUCCEEDED **`), and `down.sh` (0 and `DOWN`).
@@ -105,6 +105,8 @@ Heartbeat rows (macmini, mini) end in a mute `›` and open their host's detail.
 | Check rows with `›` on the host detail | list → tap `Nightly backup` | `testHistory` | `host-checks.png` |
 | Check history (open incident on top, no chart) | host detail → tap `Nightly backup` | `testHistory` | `check-history.png` |
 | Chart scrub (hold and drag), unreachable and warming-up states | hold and drag on the chart; stop the live serve | (manual) | none |
+| Signals (new, routed, muted; resolved folded), `signals.hub: macmini`, `/signals` from `serve.py` | list → tap `[signals 3]` | `testSignals` | `signals.png` |
+| Swiped row, refused mute (the fixture refuses muting `deploy of web failed`), resolve, resolved unfolded | Signals → swipe `deploy of web failed` left → `mute`, then `resolve`, then `[show]` | `testSignals` | `signals-swiped.png`, `signals-failed.png`, `signals-resolved.png` |
 | Settings sheet (`config`, source card) | list → tap `[cfg]` | `testListAndSettings` | `settings.png` |
 | Pull to refresh | list → swipe down on the scroll view | (manual) | none |
 | Small and medium widget | list once, then Home → long-press the Beacon icon → Edit Home Screen → Edit → Add Widget → Beacon (Small, then swipe to Medium) | `testWidgets` | `widgets.png`, `widget-small.png`, `widget-medium.png` |
@@ -113,6 +115,7 @@ Heartbeat rows (macmini, mini) end in a mute `›` and open their host's detail.
 
 ## Known noise
 
+- `serve.py` keeps the signals' states in memory: `testSignals` resolves `deploy of web failed`, so run it once per `up.sh`.
 - `server.log` shows `code 404, message File not found` / `"GET /health HTTP/1.1" 404`. This is intended: the `API wrong status` fixture.
 - `server.log` also shows `"GET /metrics HTTP/1.1" 404`. This is intended: `macmini` is a serve from before metrics.
 - The Closed port row's error is iOS's own `NWError` text, cut off with an ellipsis.
