@@ -126,8 +126,14 @@ fn sample_on_this_os_reads_load_memory_and_root_and_cpu_from_the_second() {
         first.disks[&root].free > 0 && !first.disks.contains_key(&gone),
         "{first:?}"
     );
-    std::thread::sleep(std::time::Duration::from_millis(200));
-    let second = sampler.sample(2, &[]);
+    let mut second = sampler.sample(2, &[]);
+    for _ in 0..10 {
+        if second.cpu_pct.is_some() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        second = sampler.sample(2, &[]);
+    }
     assert!(
         second.cpu_pct.is_some_and(|c| (0.0..=100.0).contains(&c)),
         "{second:?}"

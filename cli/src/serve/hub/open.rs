@@ -7,6 +7,7 @@ use crate::monitor;
 use crate::notify::{Down, Notify, Tracker};
 use crate::out;
 use crate::secrets::Secrets;
+use crate::sources::Signals;
 use crate::state;
 use crate::status::{Rendered, StatusBody};
 use std::path::Path;
@@ -81,12 +82,15 @@ impl Hub {
 
     fn apply(&self, l: &mut Live, config: Arc<Loaded>) -> usize {
         let rules = config.rules.iter().map(|r| &r.id);
+        let services = config.signals.iter().flat_map(Signals::heartbeats);
+        let services: Vec<_> = services.map(|(_, _, id)| id).collect();
         let ids: Vec<_> = config
             .host
             .checks
             .iter()
             .map(|c| &c.id)
             .chain(rules)
+            .chain(&services)
             .collect();
         let monitors = config.monitors.iter();
         let tracks: Vec<_> = monitors

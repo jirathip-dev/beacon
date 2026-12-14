@@ -1,10 +1,133 @@
 use crate::signal::{Fingerprint, Occurrence, SourceId, unix};
-use serde::{Deserialize, Serialize};
+use crate::status::Status;
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use std::fs;
 use std::io::{ErrorKind, Read, Seek, SeekFrom};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
+use ureq::Agent;
+
+const TIMEOUT: Duration = Duration::from_secs(5);
+const LIMIT: u64 = 16 << 10;
+pub const RESTART: &str = "restart";
+
+/// A service's `GET /status` answer, contract.md part 2; unknown fields are allowed.
+#[derive(Debug, Deserialize)]
+pub struct Heartbeat {
+    pub beacon: u8,
+    pub service: String,
+    pub version: String,
+    #[serde(deserialize_with = "at")]
+    pub started_at: u64,
+    pub status: Said,
+    #[serde(default)]
+    pub message: String,
+}
+
+/// The service's own verdict.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Said {
+    Ok,
+    Degraded,
+    Down,
+}
+
+impl Heartbeat {
+    /// The `svc-<source>` row: up on `ok`, else down with the service's reason.
+    pub fn verdict(&self) -> (Status, String) {
+        let said = match self.status {
+            Said::Ok => return (Status::Up, format!("{} {}", self.service, self.version)),
+            Said::Degraded => "degraded",
+            Said::Down => "down",
+        };
+        (Status::Down, format!("{said}: {}", self.message))
+    }
+}
+
+/// GETs `url` within 5 s and decodes its heartbeat; the error is the row's reason.
+pub fn poll(agent: &Agent, url: &str) -> Result<Heartbeat, String> {
+    let got = agent.get(url).config().timeout_global(Some(TIMEOUT));
+    let mut r = got
+        .build()
+        .call()
+        .map_err(|e| format!("unreachable: {e}"))?;
+    let code = r.status().as_u16();
+    if !(200..300).contains(&code) {
+        return Err(format!("HTTP {code}"));
+    }
+    let body = r.body_mut().with_config().limit(LIMIT).read_to_vec();
+    let body = body.map_err(|e| format!("unreadable: {e}"))?;
+    let beat: Heartbeat = serde_json::from_slice(&body).map_err(|e| format!("undecodable: {e}"))?;
+    if beat.beacon != 1 {
+        return Err(format!("undecodable: contract version {}", beat.beacon));
+    }
+    Ok(beat)
+}
+
+/// The `started_at` last seen of one service.
+#[derive(Default)]
+pub struct Restarts {
+    last: Option<u64>,
+}
+
+impl Restarts {
+    /// A later `started_at` than the last seen is one `restart` occurrence, unless `recorded(last)` saw a record since.
+    pub fn seen(
+        &mut self,
+        source: &SourceId,
+        beat: &Heartbeat,
+        now: u64,
+        recorded: impl FnOnce(u64) -> bool,
+    ) -> Option<Occurrence> {
+        let last = self.last.replace(beat.started_at)?;
+        if beat.started_at <= last {
+            self.last = Some(last);
+            return None;
+        }
+        (!recorded(last)).then(|| Occurrence {
+            source: source.clone(),
+            fingerprint: Fingerprint::cut(RESTART),
+            title: "restarted without a record (killed?)".into(),
+            detail: format!("{} {} started again", beat.service, beat.version),
+            at: now,
+            recovered: false,
+        })
+    }
+}
+
+fn at<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    let s = String::deserialize(d)?;
+    unix_of(&s).ok_or_else(|| serde::de::Error::custom(format!("not an RFC 3339 UTC time: {s:?}")))
+}
+
+/// Unix seconds of an RFC 3339 UTC time, `YYYY-MM-DDTHH:MM:SS[.fraction]Z`.
+pub fn unix_of(s: &str) -> Option<u64> {
+    let s = s.strip_suffix('Z')?;
+    let (s, fraction) = s.split_once('.').unwrap_or((s, "0"));
+    let (date, time) = s.split_once('T')?;
+    let number = |p: &str| {
+        let digits = !p.is_empty() && p.bytes().all(|c| c.is_ascii_digit());
+        digits.then(|| p.parse::<i64>().ok()).flatten()
+    };
+    number(fraction)?;
+    let mut date = date.splitn(3, '-').map(number);
+    let mut time = time.splitn(3, ':').map(number);
+    let (y, m, d) = (date.next()??, date.next()??, date.next()??);
+    let (h, mi, sec) = (time.next()??, time.next()??, time.next()??);
+    let fits = (1..=12).contains(&m) && (1..=31).contains(&d) && h < 24 && mi < 60 && sec <= 60;
+    if !fits {
+        return None;
+    }
+    let y = if m <= 2 { y - 1 } else { y };
+    let (era, yoe) = (y.div_euclid(400), y.rem_euclid(400));
+    let doy = (153 * ((m + 9) % 12) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    u64::try_from(days * 86_400 + h * 3600 + mi * 60 + sec).ok()
+}
 
 pub const EVERY_S: u64 = 10;
 const WARN_S: u64 = 3600;

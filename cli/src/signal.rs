@@ -358,6 +358,15 @@ impl Store {
         self.signals.get(id)
     }
 
+    /// True when a signal of `source` other than fingerprint `except` was seen at `since` or later.
+    pub fn seen_since(&self, source: &SourceId, except: &str, since: u64) -> bool {
+        let other = |s: &&Signal| s.source == *source && s.fingerprint.0 != except;
+        self.signals
+            .values()
+            .filter(other)
+            .any(|s| s.last_seen >= since)
+    }
+
     /// The `GET /signals` body: every signal, newest `last_seen` first.
     pub fn render(&self, hub: &str) -> Rendered {
         let mut signals: Vec<_> = self.signals.values().collect();

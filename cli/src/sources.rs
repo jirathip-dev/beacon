@@ -82,6 +82,20 @@ impl Signals {
         s.route.unwrap_or(self.route)
     }
 
+    /// Each `service` source with a `status` URL, with its `svc-<source>` check id.
+    pub fn heartbeats(&self) -> Vec<(SourceId, LoopbackUrl, Id)> {
+        let status = |(id, s): (&SourceId, &Source)| match &s.kind {
+            SourceKind::Service {
+                status: Some(url), ..
+            } => {
+                let row = Id::try_from(format!("svc-{}", id.as_str())).ok()?;
+                Some((id.clone(), url.clone(), row))
+            }
+            _ => None,
+        };
+        self.sources.iter().filter_map(status).collect()
+    }
+
     /// The `checks` source, beacon's own checks and hosts, with its route.
     pub fn checks(&self) -> Option<(&SourceId, RouteKind)> {
         let mut checks = self.sources.iter();
