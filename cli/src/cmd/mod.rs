@@ -3,6 +3,7 @@ pub mod install;
 pub mod jobs;
 pub mod run;
 pub mod serve;
+pub mod signals;
 
 use std::process::ExitCode;
 
@@ -20,6 +21,7 @@ pub const ALL: &[Command] = &[
     Command { name: "jobs", usage: jobs::USAGE, run: jobs::run },
     Command { name: "run", usage: run::USAGE, run: run::run },
     Command { name: "serve", usage: serve::USAGE, run: serve::run },
+    Command { name: "signals", usage: signals::USAGE, run: signals::run },
 ];
 
 /// Every command's usage line, for an unknown or missing command.
