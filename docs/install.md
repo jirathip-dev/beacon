@@ -1,6 +1,6 @@
 # `beacon install`
 
-`beacon install [--config <path>] [--host <name>] [--listen <addr>] [--notify <path>]`: on macOS writes
+`beacon install [--config <path>] [--host <name>] [--listen <addr>] [--notify <path>] [--secrets <path>]`: on macOS writes
 `~/Library/LaunchAgents/dev.beacon.serve.plist` running `beacon serve` with those flags (absolute paths,
 `RunAtLoad` + `KeepAlive`, log `~/.local/state/beacon/serve.log`) and loads it with `launchctl bootstrap`;
 on Linux writes the systemd user unit `~/.config/systemd/user/beacon-serve.service` (same flags, PATH and log,

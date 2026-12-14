@@ -59,7 +59,7 @@ impl TryFrom<String> for SourceId {
 }
 
 /// At most 128 chars; what makes two occurrences one problem within a source.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String")]
 pub struct Fingerprint(String);
 
@@ -345,6 +345,13 @@ impl Store {
         ids.iter()
             .filter_map(|id| self.signals.get(id).cloned())
             .collect()
+    }
+
+    /// The fingerprints of `source`'s signals that are not resolved.
+    pub fn open(&self, source: &SourceId) -> Vec<Fingerprint> {
+        let open = |s: &&Signal| &s.source == source && s.state != State::Resolved;
+        let open = self.signals.values().filter(open);
+        open.map(|s| s.fingerprint.clone()).collect()
     }
 
     pub fn get(&self, id: &SignalId) -> Option<&Signal> {

@@ -7,6 +7,7 @@ use crate::config::MountPath;
 use crate::metrics::EVERY_S;
 use crate::notify::Notify;
 use crate::out;
+use crate::secrets::Secrets;
 use hub::Hub;
 use std::thread;
 use tiny_http::Server;
@@ -14,8 +15,14 @@ use tiny_http::Server;
 const ANSWERERS: usize = 4;
 
 /// Serves `/status`, `/metrics`, `/config` and `/history` for `name` on `listen`; returns only when it cannot start.
-pub fn serve(name: &str, path: &str, listen: &str, notify: Option<Notify>) -> String {
-    let hub = match Hub::open(name, path, notify) {
+pub fn serve(
+    name: &str,
+    path: &str,
+    listen: &str,
+    notify: Option<Notify>,
+    secrets: Secrets,
+) -> String {
+    let hub = match Hub::open(name, path, notify, secrets) {
         Ok(hub) => hub,
         Err(e) => return e,
     };

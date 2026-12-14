@@ -6,6 +6,7 @@ use crate::history::History;
 use crate::monitor;
 use crate::notify::{Down, Notify, Tracker};
 use crate::out;
+use crate::secrets::Secrets;
 use crate::state;
 use crate::status::{Rendered, StatusBody};
 use std::path::Path;
@@ -14,7 +15,12 @@ use std::thread::Scope;
 
 impl Hub {
     /// Reads and validates the config: generation 1. The error is serve's exit message.
-    pub fn open(name: &str, path: &str, notify: Option<Notify>) -> Result<Hub, String> {
+    pub fn open(
+        name: &str,
+        path: &str,
+        notify: Option<Notify>,
+        secrets: Secrets,
+    ) -> Result<Hub, String> {
         let raw = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
         let config = Arc::new(loaded(1, raw, name).map_err(|e| format!("{path}: {e}"))?);
         let state = std::env::var_os("HOME").map(|h| state::dir(Path::new(&h)));
@@ -56,6 +62,7 @@ impl Hub {
             times,
             saved,
             notifier,
+            secrets,
             live,
             board,
             signals: signals::Held::new(),

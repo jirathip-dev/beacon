@@ -9,6 +9,7 @@ use crate::config::{Host, Id, NotifyPolicy, RuleCheck};
 use crate::history::History;
 use crate::monitor::Probed;
 use crate::notify::{Down, Event, Notify, Tracker};
+use crate::secrets::Secrets;
 use crate::sources::Signals;
 use crate::status::{Rendered, StatusBody};
 use std::collections::BTreeMap;
@@ -51,6 +52,7 @@ pub struct Hub {
     pub times: Option<PathBuf>,
     pub saved: String,
     pub notifier: Option<Notifier>,
+    pub secrets: Secrets,
     live: Mutex<Live>,
     board: Mutex<BTreeMap<String, Rendered>>,
     signals: signals::Held,

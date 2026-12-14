@@ -42,7 +42,30 @@ A top-level block in `monitors.json`. `beacon check` validates it, and unknown k
   - `hook`: `secret` (a secret name).
 - A secret name is 1–64 of `[A-Z0-9_]`. It names a key in the secrets file, never the value.
 
-So far only `checks` feeds the list. The other kinds are validated now and get their inputs in later slices.
+So far `checks` and `grafana` feed the list. The other kinds are validated now and get their inputs in later
+slices.
+
+## The secrets file
+
+`token` and `secret` name keys in `~/.config/beacon/secrets.json`, `{"GRAFANA_TOKEN": "…"}`; serve takes another
+path with `--secrets <path>`. Serve refuses to start when the file can be read by anyone but its owner
+(`chmod 600` it), as it does for `--notify`'s file. A missing file at the default path is empty; a missing
+`--secrets` file is an error. A source naming a key the file lacks is logged once and stays idle while serve
+runs; the rest of serve runs. The file is read once at start, and no value is ever logged.
+
+## Grafana
+
+On the hub, each `grafana` source polls `GET <url>/api/prometheus/grafana/api/v1/alerts` every `every_s` with
+`Authorization: Bearer <token>`. It is outbound only: no contact point, no open port.
+
+- A firing alert (`Alerting…` or `firing`) is fingerprinted `<alertname>{k=v,…}` over its other labels in
+  sorted order; past 128 characters the labels become a SHA-256 prefix. Its title is `<alertname>: <summary>`
+  when it has a `summary` annotation.
+- Only edges count: a newly firing alert is an occurrence, and one gone or no longer firing (`Pending`,
+  `Normal`, `inactive`) is a recovery. A still-firing alert counts nothing on later polls.
+- The first poll after start compares with the source's open signals in the list, so a restart neither
+  misses a recovery nor counts a still-firing alert again.
+- A failed poll changes nothing; its error is logged once until it changes.
 
 ## Own checks
 

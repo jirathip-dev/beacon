@@ -2,13 +2,13 @@ use crate::clock::{every, unix_now};
 use crate::config::{HttpsUrl, NotifyPolicy};
 use crate::net::agent;
 use crate::out;
+use crate::secrets;
 use crate::state::{self, Announced};
 use crate::status::{Rendered, Status, rfc3339};
 use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::collections::{BTreeMap, BTreeSet};
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -37,11 +37,7 @@ pub struct Notify {
 impl Notify {
     /// Reads a notify file that only its owner can read.
     pub fn load(path: &str) -> Result<Notify, String> {
-        let file = std::fs::File::open(path).map_err(|e| format!("{path}: {e}"))?;
-        let mode = file.metadata().map_or(0, |m| m.permissions().mode()) & 0o777;
-        if mode & 0o077 != 0 {
-            return Err(format!("{path}: mode {mode:o}; chmod 600 it"));
-        }
+        let file = secrets::open_owner_only(path)?;
         let notify: Notify = serde_json::from_reader(file).map_err(|e| {
             format!(
                 "{path}: want {{\"url\": \"https://…\", \"secret\": \"…\"}} (line {} column {})",
@@ -449,7 +445,8 @@ pub fn deliver(notify: &Notify, events: &Receiver<Event>, policy: impl Fn() -> N
     }
 }
 
-fn ok(sent: Result<Response<Body>, ureq::Error>) -> Result<Response<Body>, String> {
+/// A sent request's answer when 2xx or 304, else why not.
+pub fn ok(sent: Result<Response<Body>, ureq::Error>) -> Result<Response<Body>, String> {
     let r = sent.map_err(|e| e.to_string())?;
     let code = r.status().as_u16();
     match code {
