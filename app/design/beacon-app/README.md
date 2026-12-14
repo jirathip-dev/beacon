@@ -59,8 +59,8 @@ System light/dark setting. Type: SF Mono 13 pt (meta 11 pt, titles 15 pt bold). 
 - **Worded states** follow Cooee's `phrase · plain words` form in a centred card. Loading (config in, first
   check pending): `↻ lighting up · checking 7 monitors`. Empty (config has no monitors):
   `dark coast · no monitors` with `[change config]`.
-- **Start page** (#32, q1890, q1895, replaces the q1578 form): one `config url` field, prefilled with
-  `https://jirathips-mac-mini.tail8c3301.ts.net/config`, and `[connect]`. The field wraps to two lines so the whole URL
+- **Start page** (#32, q1890, q1895, replaces the q1578 form): one `config url` field, empty with the
+  placeholder `https://…/config`, and `[connect]`. The field wraps to two lines so the whole URL
   can be read on a phone. There is no header field, no Keychain and no file import. Only https URLs are accepted.
 - **Connecting**: `[connect]` turns mute and can't be tapped, the URL dims, and `↻ connecting · reaching the Mini`
   shows beside the key in the 11 pt meta style.

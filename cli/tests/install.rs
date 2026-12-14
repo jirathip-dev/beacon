@@ -169,8 +169,8 @@ fn install_writes_and_enables_the_unit_then_is_idempotent_and_restarts_on_change
 
 #[test]
 fn mini_config_is_valid_and_every_check_is_valid_sh() {
-    host_config_is_valid("mini.json", "jirathips-mac-mini", "Mini", 3);
-    let text = std::fs::read_to_string(format!("{HOSTS}/mini.json")).unwrap();
+    host_config_is_valid("mac.json", "my-mac", "Mini", 3);
+    let text = std::fs::read_to_string(format!("{HOSTS}/mac.json")).unwrap();
     let config = beacon::config::parse(&text).unwrap();
     let host = config.hosts.values().next().unwrap();
     let kept: Vec<_> = host
@@ -196,7 +196,7 @@ fn mini_config_is_valid_and_every_check_is_valid_sh() {
 
 #[test]
 fn boat_config_is_valid_and_every_check_is_valid_sh() {
-    host_config_is_valid("boat.json", "boat-dev-1", "Boat", 3);
+    host_config_is_valid("boat.json", "boat-vm-1", "Boat", 3);
 }
 
 fn host_config_is_valid(file: &str, host: &str, group: &str, n: usize) {

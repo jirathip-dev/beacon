@@ -7,12 +7,12 @@ on Linux writes the systemd user unit `~/.config/systemd/user/beacon-serve.servi
 `Restart=always`) and runs `systemctl --user enable --now` (a changed unit: `restart`).
 Idempotent: `+ installed`, `~ updated` (rewritten and reloaded) or `= already` (nothing touched); exit 0.
 
-Mini setup: copy the `jirathips-mac-mini` host block (its `doctor`, `clis` and `disk` checks and its `jobs`
-block of kept launchd jobs) and its `Mini` monitors from `docs/hosts/mini.json` into your config, then run
+Mini setup: copy the `my-mac` host block (its `doctor`, `clis` and `disk` checks and its `jobs`
+block of kept launchd jobs) and its `Mini` monitors from `docs/hosts/mac.json` into your config, then run
 `beacon install --config <that config>`. New jobs show up under Unreviewed; review them with `beacon jobs`. For alerts, make a webhook routine in a
 cooee chat, put its URL and secret in `~/.config/beacon/notify.json` (`chmod 600` it) and run
 `beacon install --config <that config> --notify ~/.config/beacon/notify.json` on the Mini only.
 
-Boat VMs (boat-dev-1..4): copy the `boat-dev-1` host block and its `Boat` monitors from `docs/hosts/boat.json`
+Boat VMs (boat-vm-1..4): copy the `boat-vm-1` host block and its `Boat` monitors from `docs/hosts/boat.json`
 once per VM (rename the host and url), then run `beacon install --config <that config>` on that VM. Run
 `loginctl enable-linger` once so the user unit runs without a login.

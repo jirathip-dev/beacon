@@ -4,7 +4,7 @@ import Testing
 
 /// The golden body #13's `cli/tests/metrics.rs` pins to `Ring::render`'s bytes.
 let golden = URL(fileURLWithPath: #filePath).appending(path: "../../../../../docs/metrics.example.json").standardized
-let metricsURL = "https://mini.ts.net/metrics"
+let metricsURL = "https://host.example.ts.net/metrics"
 
 @Test func decodesGoldenMetrics() throws {
     let body = try MetricsBody.decode(Data(contentsOf: golden))
@@ -74,7 +74,7 @@ func metrics(_ reply: Result<MockTransport.Reply, URLError>, etag: String? = nil
 }
 
 @Test func metricsURLReplacesTheLastSegment() throws {
-    let c = try config("", hosts: #"{"m":{"url":"https://mini.ts.net/beacon/status","disks":["/"],"checks":[]}}"#)
-    #expect(c.hosts?["m"]?.metricsURL.absoluteString == "https://mini.ts.net/beacon/metrics")
+    let c = try config("", hosts: #"{"m":{"url":"https://host.example.ts.net/beacon/status","disks":["/"],"checks":[]}}"#)
+    #expect(c.hosts?["m"]?.metricsURL.absoluteString == "https://host.example.ts.net/beacon/metrics")
     #expect(c.hosts?["m"]?.disks == ["/"])
 }

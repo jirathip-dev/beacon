@@ -6,7 +6,7 @@ struct SourceForm: View {
     let model: Model
     var current = false
     var done: () -> Void = {}
-    @State private var url = "https://jirathips-mac-mini.tail8c3301.ts.net/config"
+    @State private var url = ""
     @State private var error: String?
     @State private var connecting = false
 

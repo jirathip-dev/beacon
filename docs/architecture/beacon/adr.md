@@ -286,7 +286,7 @@ stopped answering. cooee already takes a signed webhook (`POST /hooks/in/<id>`, 
   `ISC` and `CDLA-Permissive-2.0`, the licenses of rustls's `ring`, `rustls-webpki`, `untrusted` and
   `webpki-roots`.
 - **Grouping (#41, q2458).** The first change opens a 30 s window; when it closes, one POST lists every change
-  in it: `{"kind":"batch","summary":"boat-dev-2 down, 3 checks down","changes":[<change objects>],"at":…}`,
+  in it: `{"kind":"batch","summary":"boat-vm-2 down, 3 checks down","changes":[<change objects>],"at":…}`,
   `Content-Type: application/json`. A window with one change is a one-item batch whose summary names it
   (`box/disk down`). A host that is down swallows its own checks: their changes and reminders are not listed
   while it is down.

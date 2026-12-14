@@ -359,7 +359,7 @@ Every other test that starts serve points the tool at an empty fake, so no real 
 
 ## Migration and rollout
 
-- `docs/hosts/mini.json`: its 9 launchd checks and their 9 heartbeat monitors go (the issue says 10; the
+- `docs/hosts/mac.json`: its 9 launchd checks and their 9 heartbeat monitors go (the issue says 10; the
   file has 9), replaced by 9 `keep` entries with the same name and group. `doctor`, `clis` and `disk` stay.
 - `docs/hosts/boat.json`: unchanged (open question 3).
 - `docs/monitors.example.json` gains a small `jobs` block, so both test suites decode one.

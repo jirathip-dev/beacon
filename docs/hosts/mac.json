@@ -5,27 +5,27 @@
       "type": "heartbeat",
       "name": "drover doctor",
       "group": "Mini",
-      "host": "jirathips-mac-mini",
+      "host": "my-mac",
       "id": "doctor"
     },
     {
       "type": "heartbeat",
       "name": "CLIs on PATH",
       "group": "Mini",
-      "host": "jirathips-mac-mini",
+      "host": "my-mac",
       "id": "clis"
     },
     {
       "type": "heartbeat",
       "name": "Disk /",
       "group": "Mini",
-      "host": "jirathips-mac-mini",
+      "host": "my-mac",
       "id": "disk"
     }
   ],
   "hosts": {
-    "jirathips-mac-mini": {
-      "url": "https://jirathips-mac-mini.tail8c3301.ts.net/status",
+    "my-mac": {
+      "url": "https://my-mac.example.ts.net/status",
       "timeout_s": 5,
       "checks": [
         {

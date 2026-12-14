@@ -5,27 +5,27 @@
       "type": "heartbeat",
       "name": "actions.runner.* active",
       "group": "Boat",
-      "host": "boat-dev-1",
+      "host": "boat-vm-1",
       "id": "runner"
     },
     {
       "type": "heartbeat",
       "name": "CLIs on PATH",
       "group": "Boat",
-      "host": "boat-dev-1",
+      "host": "boat-vm-1",
       "id": "clis"
     },
     {
       "type": "heartbeat",
       "name": "Disk /",
       "group": "Boat",
-      "host": "boat-dev-1",
+      "host": "boat-vm-1",
       "id": "disk"
     }
   ],
   "hosts": {
-    "boat-dev-1": {
-      "url": "https://boat-dev-1.tail8c3301.ts.net/status",
+    "boat-vm-1": {
+      "url": "https://boat-vm-1.example.ts.net/status",
       "timeout_s": 5,
       "checks": [
         {
