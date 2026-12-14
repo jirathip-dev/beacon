@@ -1,5 +1,5 @@
 use super::super::each;
-use super::{Hub, Live, Loaded, Notifier, lock};
+use super::{Hub, Live, Loaded, Notifier, lock, signals};
 use crate::clock::unix_now;
 use crate::config::{self, Id};
 use crate::history::History;
@@ -58,6 +58,7 @@ impl Hub {
             notifier,
             live,
             board,
+            signals: signals::Held::new(),
         };
         hub.apply(&mut lock(&hub.live), config);
         Ok(hub)
@@ -91,9 +92,11 @@ impl Hub {
         self.publish("/history", l.history.render());
         let ours = |id: &str| config.monitors.iter().any(|m| m.id.0 == id);
         let gone = |path: &String| path.strip_prefix("/history/").is_some_and(|id| !ours(id));
-        lock(&self.board).retain(|path, _| !gone(path));
+        let hub = config.signals.is_some();
+        lock(&self.board).retain(|path, _| !gone(path) && (hub || path != "/signals"));
         let n = ids.len();
         l.config = config;
+        self.nudge();
         n
     }
 }
@@ -106,6 +109,7 @@ fn loaded(generation: u64, raw: Vec<u8>, name: &str) -> Result<Loaded, String> {
         .and_then(|id| config.hosts.remove(&id))
         .ok_or(format!("no host {name:?} in hosts"))?;
     let others = std::mem::take(&mut config.hosts);
+    let signals = config.signals.take().filter(|s| s.hub.as_str() == name);
     let (policy, rules) = (config.notify, host.rule_checks().unwrap_or_default());
     let monitors = monitor::probed(config, name)
         .into_iter()
@@ -119,5 +123,6 @@ fn loaded(generation: u64, raw: Vec<u8>, name: &str) -> Result<Loaded, String> {
         monitors,
         rules,
         policy,
+        signals,
     })
 }

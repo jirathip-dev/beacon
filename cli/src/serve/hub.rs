@@ -1,6 +1,7 @@
 mod notifier;
 mod open;
 mod report;
+mod signals;
 
 use crate::budget::over_budget;
 use crate::clock::unix_now;
@@ -8,6 +9,7 @@ use crate::config::{Host, Id, NotifyPolicy, RuleCheck};
 use crate::history::History;
 use crate::monitor::Probed;
 use crate::notify::{Down, Event, Notify, Tracker};
+use crate::sources::Signals;
 use crate::status::{Rendered, StatusBody};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -23,6 +25,7 @@ pub struct Loaded {
     pub monitors: Vec<Arc<Probed>>,
     pub rules: Vec<RuleCheck>,
     pub policy: NotifyPolicy,
+    pub signals: Option<Signals>,
 }
 
 /// What a result is of: a check or a rule, or a monitor with its `/history/<id>` body.
@@ -50,6 +53,7 @@ pub struct Hub {
     pub notifier: Option<Notifier>,
     live: Mutex<Live>,
     board: Mutex<BTreeMap<String, Rendered>>,
+    signals: signals::Held,
 }
 
 struct Live {

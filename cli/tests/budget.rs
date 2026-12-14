@@ -195,7 +195,10 @@ fn config_json(host_urls: &[String], checks: &[Value], monitors: usize) -> Strin
     let monitors: Vec<_> = (0..monitors)
         .map(|i| json!({ "type": "http", "name": format!("m{i}"), "group": "Web", "url": format!("https://127.0.0.1:{port}/m{i}"), "keyword": "ok" }))
         .collect();
-    json!({ "version": 1, "prober": "box", "monitors": monitors, "hosts": hosts }).to_string()
+    let signals =
+        json!({ "hub": "box", "sources": { "beacon": { "kind": "checks", "route": "off" } } });
+    json!({ "version": 1, "prober": "box", "monitors": monitors, "hosts": hosts, "signals": signals })
+        .to_string()
 }
 
 fn web() -> u16 {
@@ -367,7 +370,9 @@ fn an_unchanged_poll_is_a_304_of_at_most_1_kb_both_ways() {
     let serve = Serve::start("polls", &[], &[], 1, 1, false);
     thread::sleep(Duration::from_millis(1500));
     let times = monitor_path(&serve.addr);
-    for path in ["/status", "/metrics", "/config", "/history", &times] {
+    for path in [
+        "/status", "/metrics", "/config", "/history", "/signals", &times,
+    ] {
         let etag = etag(&serve.addr, path);
         let conn = TcpStream::connect(&serve.addr).unwrap();
         conn.set_read_timeout(Some(Duration::from_secs(5))).unwrap();

@@ -39,10 +39,10 @@ impl Hub {
     }
 
     fn track(&self, l: &mut Live, id: &str, status: Status, message: &str) {
-        if self.notifier.is_some()
+        if (self.notifier.is_some() || l.config.signals.is_some())
             && let Some(e) = l.own.check(id, status, message)
         {
-            self.send(e);
+            self.change(&l.config, e);
         }
     }
 

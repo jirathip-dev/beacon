@@ -10,6 +10,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const LOG_ROTATE_BYTES: u64 = 256 << 10;
 const STATE_CAP_BYTES: u64 = 20 << 20;
+const SIGNALS: &str = "signals.json";
 
 /// Serve's state folder under `home`: `serve.log`, its one rotation and later stores.
 pub fn dir(home: &Path) -> PathBuf {
@@ -61,6 +62,29 @@ pub fn keep_events(dir: &Path, bytes: &[u8], changed: bool) -> std::io::Result<(
     fs::rename(&tmp, &path)
 }
 
+/// Loads `signals.json` with `load`; a file `load` refuses is renamed `signals.json.bad`. `Ok(None)` when there is none.
+pub fn signals<T>(
+    dir: &Path,
+    load: impl FnOnce(&[u8]) -> Result<T, String>,
+) -> Result<Option<T>, String> {
+    let path = dir.join(SIGNALS);
+    let Ok(bytes) = fs::read(&path) else {
+        return Ok(None);
+    };
+    load(&bytes).map(Some).inspect_err(|_| {
+        fs::rename(&path, path.with_extension("json.bad")).ok();
+    })
+}
+
+/// Writes `bytes` to `signals.json`: a temporary file, then rename.
+pub fn keep_signals(dir: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    fs::create_dir_all(dir)?;
+    let path = dir.join(SIGNALS);
+    let tmp = path.with_extension("json.tmp");
+    fs::write(&tmp, bytes)?;
+    fs::rename(&tmp, &path)
+}
+
 fn rotate(dir: &Path) -> std::io::Result<()> {
     let log = dir.join("serve.log");
     let len = fs::metadata(&log)?.len();
@@ -86,8 +110,9 @@ fn trim(dir: &Path) {
         if total <= STATE_CAP_BYTES {
             break;
         }
-        let kept =
-            path.ends_with("serve.log") || path.parent().is_some_and(|p| p.ends_with("jobs"));
+        let kept = path.ends_with("serve.log")
+            || path.ends_with(SIGNALS)
+            || path.parent().is_some_and(|p| p.ends_with("jobs"));
         if !kept && fs::remove_file(&path).is_ok() {
             total = total.saturating_sub(len);
         }

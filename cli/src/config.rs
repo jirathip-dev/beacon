@@ -1,3 +1,4 @@
+use crate::sources::Signals;
 use serde::{Deserialize, Serialize};
 use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,6 +20,7 @@ pub struct MonitorsConfig {
     pub prober: Option<Id>,
     #[serde(default)]
     pub notify: NotifyPolicy,
+    pub signals: Option<Signals>,
 }
 
 /// The top-level `notify`: how often and how many times serve reminds that something is still down.
@@ -351,6 +353,10 @@ impl MonitorsConfig {
             && !self.hosts.contains_key(p)
         {
             return Err(format!("prober {:?} is not a key of hosts", p.0));
+        }
+        if let Some(s) = &self.signals {
+            s.validate(&self.hosts)
+                .map_err(|e| format!("signals: {e}"))?;
         }
         let mut probed = BTreeSet::new();
         for m in &self.monitors {

@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::sync::Mutex;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 use ureq::{Agent, Body, http::Response};
@@ -91,6 +91,28 @@ impl Event {
                 .collect(),
             at: rfc3339(unix_now()),
         }
+    }
+
+    /// The cooee route's `signal` event: `check` is `<source>/<fingerprint>` and `message` the title.
+    pub fn signal(host: &str, check: &str, status: Status, message: &str) -> Event {
+        Event {
+            kind: "signal",
+            host: host.into(),
+            check: Some(check.chars().take(200).collect()),
+            status,
+            message: message.chars().take(200).collect(),
+            at: rfc3339(unix_now()),
+        }
+    }
+
+    /// A check or host change as `(fingerprint, recovered, message)`, the fingerprint `<host>/<check>` or `<host>`.
+    pub fn change(&self) -> Option<(String, bool, &str)> {
+        let fingerprint = match (self.kind, &self.check) {
+            ("check", Some(c)) => format!("{}/{c}", self.host),
+            ("host", None) => self.host.clone(),
+            _ => return None,
+        };
+        Some((fingerprint, self.status == Status::Up, &self.message))
     }
 }
 
@@ -172,11 +194,11 @@ struct Seen {
     group: Option<String>,
 }
 
-/// Polls `host` every `POLL_S` while `target` names its URL and timeout, sending each change on `tx`.
+/// Polls `host` every `POLL_S` while `target` names its URL and timeout, handing each change to `send`.
 pub fn watch(
     host: &str,
     target: impl Fn() -> Option<(String, u8)>,
-    tx: &Sender<Event>,
+    send: impl Fn(Event),
     down: &Down,
 ) {
     let (agent, mut tracker) = (agent(), Tracker::new(host));
@@ -216,9 +238,7 @@ pub fn watch(
                     .map(|(id, c)| tracker.check(id, c.status, &c.message)),
             );
         }
-        for e in events.into_iter().flatten() {
-            tx.send(e).ok();
-        }
+        events.into_iter().flatten().for_each(&send);
         let is_down = tracker.down == Some(true);
         down.lock().map(|mut d| d.insert(host.into(), is_down)).ok();
         thread::sleep(every(POLL_S));

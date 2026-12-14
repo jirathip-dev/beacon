@@ -8,4 +8,4 @@ for this host is logged and `/config` and the checks keep the last valid one. Wh
 git checkout, serve runs `git pull --ff-only` in it at start and every 5 minutes; a failed pull is logged.
 New or removed checks take effect without a restart.
 
-Alerts with `--notify`: [alerts.md](alerts.md). Metric rules: [rules.md](rules.md). Jobs: [jobs.md](jobs.md).
+Alerts with `--notify`: [alerts.md](alerts.md). Metric rules: [rules.md](rules.md). Jobs: [jobs.md](jobs.md). Signals: [signals.md](signals.md).
