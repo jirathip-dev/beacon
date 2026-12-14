@@ -129,6 +129,6 @@ impl Hub {
     }
 }
 
-fn error(why: &str) -> Rendered {
+pub(super) fn error(why: &str) -> Rendered {
     Rendered::json(&serde_json::json!({ "error": why }))
 }

@@ -1,3 +1,4 @@
+mod inbox;
 mod notifier;
 mod open;
 mod report;

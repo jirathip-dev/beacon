@@ -130,7 +130,41 @@ The answers:
 - `409` with `{"error"}` for a move the statechart does not have, such as muting a resolved signal.
 - `400` for any other body.
 
-`POST /signals/in/<source>` is the signed webhook. For now it is a 404. Any other POST is a 405.
-
 Like `/status`, these need no secret: the tailnet is the access control. Never `tailscale funnel` serve's
 port.
+
+## The signed webhook
+
+`POST /signals/in/<source>` opens or counts a signal of a `hook` source. The body is at most 16 KiB:
+
+```json
+{"fingerprint": "deploy-failed:web", "title": "deploy of web failed", "detail": "exit 1 at step migrate",
+ "at": "2026-12-14T09:20:00Z", "recovered": false}
+```
+
+`fingerprint` (1–128 characters), `title` and `at` (RFC 3339 UTC) are required; `detail` and `recovered`
+are optional, and any other key is refused. `at` must be within 300 s of the hub's clock, so a captured
+request cannot be replayed later; inside those 5 minutes a replay only adds to the count. The request carries
+`X-Signature-256: sha256=<hex HMAC-SHA256 of the body>` under the source's `secret` from the secrets file,
+the same scheme beacon signs its own webhooks with ([alerts.md](alerts.md)):
+
+```sh
+body='{"fingerprint":"deploy-failed:web","title":"deploy of web failed","at":"2026-12-14T09:20:00Z"}'
+sig="sha256=$(printf %s "$body" | openssl dgst -sha256 -hmac "$HOOK_COOEE" -hex | cut -d' ' -f2)"
+curl -fsS https://mini.tail1234.ts.net/signals/in/cooee -H "X-Signature-256: $sig" -d "$body"
+```
+
+The answers:
+
+- `202` with `{"id"}`, the signal's id.
+- `401` for a missing or bad signature.
+- `400` with `{"error"}` for a bad body or an `at` more than 300 s off.
+- `404` for an unknown source, a source that is not `hook`, a source whose secret the file lacks, or a host
+  that is not the hub.
+- `413` for a body over 16 KiB.
+
+Any other POST is a 405.
+
+Serve refuses to start with a `hook` source unless `--listen` is loopback or a tailnet address
+(`100.64.0.0/10`, `fd7a:115c:a1e0::/48`). Never `tailscale funnel` that port: the webhook is for the tailnet
+only.

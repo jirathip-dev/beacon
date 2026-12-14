@@ -4,10 +4,12 @@ mod hub;
 mod once;
 
 use crate::config::MountPath;
+use crate::hook;
 use crate::metrics::EVERY_S;
 use crate::notify::Notify;
 use crate::out;
 use crate::secrets::Secrets;
+use crate::sources::SourceKind;
 use hub::Hub;
 use std::thread;
 use tiny_http::Server;
@@ -35,6 +37,20 @@ pub fn serve(
         .to_ip()
         .map_or(listen.into(), |a| a.to_string());
     let config = hub.config();
+    let open = server
+        .server_addr()
+        .to_ip()
+        .is_some_and(|a| hook::tailnet(a.ip()));
+    let hooks = config.signals.iter().flat_map(|s| s.sources.values());
+    if !open
+        && hooks
+            .into_iter()
+            .any(|s| matches!(s.kind, SourceKind::Hook { .. }))
+    {
+        return format!(
+            "listen {addr}: a hook source needs a loopback or tailnet address (100.64.0.0/10, fd7a:115c:a1e0::/48)"
+        );
+    }
     let checks: Vec<_> = config
         .host
         .checks
@@ -54,9 +70,9 @@ pub fn serve(
         once::start(s, hub);
         each::start(s, hub, &config);
         for _ in 1..ANSWERERS {
-            s.spawn(|| http::answer(server, hub));
+            s.spawn(move || http::answer(server, hub, open));
         }
-        http::answer(server, hub);
+        http::answer(server, hub, open);
         "listener closed".into()
     })
 }

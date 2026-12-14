@@ -1,5 +1,6 @@
 use super::hub::Hub;
 use crate::budget::over_budget;
+use crate::hook::BODY_MAX;
 use crate::status::Rendered;
 use std::io::Read;
 use std::thread;
@@ -8,14 +9,14 @@ use tiny_http::{Header, Method, Request, Response, Server};
 
 const POST_MAX: usize = 1024;
 
-/// Answers requests until the listener closes: the hub's body for the path with its `ETag`, a 304 or a 404; `post` for a POST.
-pub fn answer(server: &Server, hub: &Hub) {
+/// Answers requests until the listener closes: the hub's body for the path with its `ETag`, a 304 or a 404; `post` for a POST, `open` passed on.
+pub fn answer(server: &Server, hub: &Hub, open: bool) {
     for request in server.incoming_requests() {
         if over_budget("slow") {
             thread::sleep(Duration::from_millis(3));
         }
         if *request.method() == Method::Post {
-            post(request, hub);
+            post(request, hub, open);
             continue;
         }
         let Some(r) = hub.body(request.url()) else {
@@ -46,14 +47,21 @@ pub fn answer(server: &Server, hub: &Hub) {
     }
 }
 
-fn post(mut request: Request, hub: &Hub) {
+fn post(mut request: Request, hub: &Hub, open: bool) {
     let mut body = Vec::new();
-    let most = u64::try_from(POST_MAX + 1).unwrap_or(u64::MAX);
+    let most = u64::try_from(BODY_MAX + 1).unwrap_or(u64::MAX);
     let read = request.as_reader().take(most).read_to_end(&mut body);
-    let read = read.is_ok() && body.len() <= POST_MAX;
+    let body = read.is_ok().then_some(body.as_slice());
+    let signature = request
+        .headers()
+        .iter()
+        .find(|h| h.field.equiv("X-Signature-256"))
+        .map(|h| h.value.to_string());
     let (code, answer) = match request.url().strip_prefix("/signals/") {
-        Some(rest) if rest.starts_with("in/") => (404, None),
-        Some(id) => hub.ask(id, read.then_some(body.as_slice())),
+        Some(rest) => match rest.strip_prefix("in/") {
+            Some(source) => hub.hook(source, open, signature.as_deref(), body),
+            None => hub.ask(rest, body.filter(|b| b.len() <= POST_MAX)),
+        },
         None => (405, None),
     };
     let answer = answer.map_or(Response::empty(code).boxed(), |r: Rendered| {

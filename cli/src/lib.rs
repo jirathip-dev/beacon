@@ -4,6 +4,7 @@ pub mod cmd;
 pub mod config;
 pub mod grafana;
 pub mod history;
+pub mod hook;
 pub mod install;
 pub mod jobs;
 pub mod metrics;
