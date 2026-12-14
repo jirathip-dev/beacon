@@ -106,6 +106,7 @@ Heartbeat rows (macmini, mini) end in a mute `›` and open their host's detail.
 | Check history (open incident on top, no chart) | host detail → tap `Nightly backup` | `testHistory` | `check-history.png` |
 | Chart scrub (hold and drag), unreachable and warming-up states | hold and drag on the chart; stop the live serve | (manual) | none |
 | Signals (new, routed, muted; resolved folded), `signals.hub: macmini`, `/signals` from `serve.py` | list → tap `[signals 3]` | `testSignals` | `signals.png` |
+| Failing route (#232): `deploy of web failed` between retries, `CertExpiry` with its retries used up, `HighLatency` with a malformed `failing` (shown as no failing) | Signals | `testSignals` | `signals.png` |
 | Swiped row, refused mute (the fixture refuses muting `deploy of web failed`), resolve, resolved unfolded | Signals → swipe `deploy of web failed` left → `mute`, then `resolve`, then `[show]` | `testSignals` | `signals-swiped.png`, `signals-failed.png`, `signals-resolved.png` |
 | Settings sheet (`config`, source card) | list → tap `[cfg]` | `testListAndSettings` | `settings.png` |
 | Pull to refresh | list → swipe down on the scroll view | (manual) | none |

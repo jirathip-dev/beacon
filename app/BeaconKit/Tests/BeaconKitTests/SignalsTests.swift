@@ -74,3 +74,34 @@ func askPostsTheState(move: Asked, state: String) async throws {
     #expect(try await failure(.success((500, "", [:]))) == "HTTP 500")
     #expect(try await failure(.failure(URLError(.timedOut))) == "timeout after 4s")
 }
+
+func failingSignal(_ failing: String) throws -> Signal {
+    let body = #"""
+        {"version":1,"hub":"mini","signals":[{"id":"7d10","source":"cooee","title":"deploy of web failed","count":2,
+         "last_seen":"2026-12-14T09:20:00Z","state":"new"\#(failing)}]}
+        """#
+    return try #require(SignalsBody.decode(Data(body.utf8)).signals.first)
+}
+
+@Test func failingDecodesWholeOrNotAtAll() throws {
+    let web = try failingSignal(#","failing":{"tries":2,"next_at":"2026-12-14T09:35:00Z","error":"cooee: 502"}"#)
+    let f = try #require(web.failing)
+    #expect(f.tries == 2 && f.error == "cooee: 502" && !f.usedUp)
+    #expect(f.next_at == Date(timeIntervalSince1970: 1_797_240_900))
+    #expect(try failingSignal(#","failing":{"tries":3,"next_at":"2026-12-14T09:35:00Z","error":"e"}"#).failing?.usedUp == false)
+    #expect(try failingSignal(#","failing":{"tries":4,"next_at":"2026-12-14T09:00:00Z","error":"e"}"#).failing?.usedUp == true)
+}
+
+@Test(arguments: [
+    "", #","failing":null"#, #","failing":"x""#, #","failing":{}"#,
+    #","failing":{"tries":"2","next_at":"2026-12-14T09:35:00Z","error":"e"}"#,
+    #","failing":{"tries":2.5,"next_at":"2026-12-14T09:35:00Z","error":"e"}"#,
+    #","failing":{"tries":0,"next_at":"2026-12-14T09:35:00Z","error":"e"}"#,
+    #","failing":{"tries":1,"error":"e"}"#,
+    #","failing":{"tries":1,"next_at":"soon","error":"e"}"#,
+    #","failing":{"tries":1,"next_at":"2026-12-14T09:35:00Z","error":5}"#,
+])
+func malformedFailingIsNull(failing: String) throws {
+    let s = try failingSignal(failing)
+    #expect(s.failing == nil && s.title == "deploy of web failed" && s.state == .new)
+}

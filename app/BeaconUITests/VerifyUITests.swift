@@ -90,6 +90,10 @@ import XCTest
         XCTAssert(key.waitForExistence(timeout: 10))
         key.tap()
         XCTAssert(app.staticTexts["not sent while muted"].waitForExistence(timeout: 10))
+        let retrying = NSPredicate(format: "label BEGINSWITH '! route failing · 2 tries · next try '")
+        XCTAssert(app.staticTexts.matching(retrying).firstMatch.exists)
+        XCTAssert(app.staticTexts["! route failing · 4 tries · retries used up"].exists)
+        XCTAssert(app.staticTexts["not yet sent on · 2 failing"].exists)
         try shot("signals")
         let deploy = app.staticTexts["deploy of web failed"]
         deploy.swipeLeft()

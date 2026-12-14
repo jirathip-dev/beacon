@@ -64,13 +64,18 @@ struct Signals: View {
                 HStack {
                     Text("~ \(state.rawValue) \(Text("\(xs.count)").foregroundStyle(T.mute))").foregroundStyle(T.fg)
                     Spacer()
-                    Text(label[state] ?? "").font(T.font(11)).foregroundStyle(T.mute)
+                    Text("\(label[state] ?? "")\(failingCount(xs))").font(T.font(11)).foregroundStyle(T.mute)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .overlay(alignment: .bottom) { T.line.frame(height: 1) }
                 rows(xs)
             }
         }
+    }
+
+    func failingCount(_ xs: [Signal]) -> Text {
+        let n = xs.count { $0.failing != nil }
+        return n == 0 ? Text("") : Text(" · \(Text("\(n) failing").foregroundStyle(T.amber))")
     }
 
     @ViewBuilder func fold(_ xs: [Signal]) -> some View {

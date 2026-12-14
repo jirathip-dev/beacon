@@ -39,6 +39,42 @@ public struct Signal: Decodable, Sendable, Identifiable {
     public let count: Int
     public let last_seen: Date
     public let state: SignalState
+    /// The route's retry state while it keeps failing; a missing or malformed value is nil.
+    public let failing: Failing?
+
+    enum CodingKeys: String, CodingKey { case id, source, title, count, last_seen, state, failing }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        source = try c.decode(String.self, forKey: .source)
+        title = try c.decode(String.self, forKey: .title)
+        count = try c.decode(Int.self, forKey: .count)
+        last_seen = try c.decode(Date.self, forKey: .last_seen)
+        state = try c.decode(SignalState.self, forKey: .state)
+        failing = try? c.decodeIfPresent(Failing.self, forKey: .failing)
+    }
+}
+
+/// A route that keeps failing (shapes.md): all three fields, `tries` at least 1, or none of it.
+public struct Failing: Decodable, Sendable, Equatable {
+    public let tries: Int
+    public let next_at: Date
+    public let error: String
+
+    /// The hub's retry limit: past it, it waits for the next occurrence.
+    public static let retries = 3
+    public var usedUp: Bool { tries > Self.retries }
+
+    enum CodingKeys: String, CodingKey { case tries, next_at, error }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        tries = try c.decode(Int.self, forKey: .tries)
+        next_at = try c.decode(Date.self, forKey: .next_at)
+        error = try c.decode(String.self, forKey: .error)
+        guard tries >= 1 else { throw BeaconError("failing.tries \(tries)") }
+    }
 }
 
 /// The three moves a caller may ask the hub for (flow.md).

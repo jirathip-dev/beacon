@@ -51,6 +51,11 @@ struct SignalRow: View {
             }
             Group {
                 Text("\(signal.source) · \(signal.count)× · \(tail)").foregroundStyle(T.mute)
+                if let failing = signal.failing {
+                    Text("! route failing · \(failing.tries) \(failing.tries == 1 ? "try" : "tries") · \(retry(failing))")
+                        .foregroundStyle(T.amber)
+                    Text(failing.error).foregroundStyle(T.mute).lineLimit(2)
+                }
                 if let failure { Text(failure).foregroundStyle(T.red) }
             }
             .font(T.font(11)).padding(.leading, 15)
@@ -65,6 +70,10 @@ struct SignalRow: View {
     var tail: Text {
         if let busy { return Text("↻ \(busy.rawValue.dropLast())ing…").foregroundStyle(T.accent) }
         return Text("last seen \(stamp(Int(signal.last_seen.timeIntervalSince1970)))")
+    }
+
+    func retry(_ failing: Failing) -> String {
+        failing.usedUp ? "retries used up" : "next try \(stamp(Int(failing.next_at.timeIntervalSince1970)))"
     }
 
     var dot: Color {

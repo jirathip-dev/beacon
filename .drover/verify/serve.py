@@ -42,6 +42,11 @@ SIGNALS = [
     ("f40c7a93e1b2d856", "beacon", "boat-1/disk down", 1, 1200, "resolved"),
 ]
 STATES = {s[0]: s[5] for s in SIGNALS}
+FAILING = {
+    "7d10aa3b52e04c19": lambda now, iso: {"tries": 2, "next_at": iso(now + 4 * 60), "error": "cooee: POST /push answered 502 Bad Gateway"},
+    "91c3f8b0a2d46e75": lambda now, iso: {"tries": 4, "next_at": iso(now - 2 * 60), "error": "desk: drover exited 3: REFUSED LOGIN_NEEDED: the lane's shed account is signed out; new lanes wait until the owner signs in"},
+    "3f9a1c0e88b2d071": lambda now, iso: {"tries": "2", "error": "x"},
+}
 
 
 def signals(now):
@@ -49,7 +54,7 @@ def signals(now):
     return {"version": 1, "hub": "macmini", "signals": [
         {"id": i, "source": src, "fingerprint": title[:40], "title": title, "detail": "", "count": n,
          "first_seen": iso(now - m * 60 - 9 * 3600), "last_seen": iso(now - m * 60), "state": STATES[i],
-         "since": iso(now - m * 60), "fired": None, "failing": None, "labels": {"fixture": True}}
+         "since": iso(now - m * 60), "fired": None, "failing": FAILING[i](now, iso) if i in FAILING else None, "labels": {"fixture": True}}
         for i, src, title, n, m, _ in SIGNALS]}
 
 
