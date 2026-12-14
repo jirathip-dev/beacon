@@ -77,6 +77,16 @@ pattern = "Nav"
 paths = ["app/Beacon/Parts/*.swift"]
 reason = "a part takes values and closures; only a screen opens a screen"
 
+[[ban]]
+pattern = "route::"
+paths = ["cli/src/signal.rs", "cli/src/service.rs", "cli/src/grafana.rs", "cli/src/hook.rs", "cli/src/serve/each/*.rs", "cli/src/serve/http.rs"]
+reason = "inputs hand the hub occurrences; only serve/once/signals.rs fires a route"
+
+[[ban]]
+pattern = "std::fs"
+paths = ["cli/src/signal.rs"]
+reason = "the store is pure; serve/once/signals.rs loads and saves it"
+
 [[size]]
 paths = ["app/Beacon/Root.swift"]
 max_file_lines = 70
