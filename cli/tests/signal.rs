@@ -315,8 +315,9 @@ fn the_cooee_route_sends_one_signal_event_and_off_fires_at_once() {
     let cooee = Route {
         kind: RouteKind::Cooee,
         passthrough: false,
+        fleet: None,
     };
-    let fired = route::fire(cooee, &s, "mini", T, Some(&tx)).unwrap();
+    let fired = route::fire(&cooee, &s, "mini", T, Some(&tx)).unwrap();
     assert_eq!(
         (fired.route, fired.reference.as_str()),
         (RouteKind::Cooee, "cooee")
@@ -338,7 +339,7 @@ fn the_cooee_route_sends_one_signal_event_and_off_fires_at_once() {
             &json!("HighLatency firing")
         )
     );
-    route::recovered(cooee, &s, "mini", Some(&tx));
+    route::recovered(&cooee, &s, "mini", Some(&tx));
     assert_eq!(
         serde_json::to_value(rx.try_recv().unwrap()).unwrap()["status"],
         "up"
@@ -346,21 +347,23 @@ fn the_cooee_route_sends_one_signal_event_and_off_fires_at_once() {
     let own = Route {
         kind: RouteKind::Cooee,
         passthrough: true,
+        fleet: None,
     };
-    route::fire(own, &s, "mini", T, Some(&tx)).unwrap();
-    route::recovered(own, &s, "mini", Some(&tx));
+    route::fire(&own, &s, "mini", T, Some(&tx)).unwrap();
+    route::recovered(&own, &s, "mini", Some(&tx));
     assert!(
         rx.try_recv().is_err(),
         "own checks' events already went out"
     );
-    let err = route::fire(cooee, &s, "mini", T, None).unwrap_err();
+    let err = route::fire(&cooee, &s, "mini", T, None).unwrap_err();
     assert!(err.contains("--notify"), "{err}");
     let off = Route {
         kind: RouteKind::Off,
         passthrough: false,
+        fleet: None,
     };
     assert_eq!(
-        route::fire(off, &s, "mini", T, None).unwrap().reference,
+        route::fire(&off, &s, "mini", T, None).unwrap().reference,
         "off"
     );
 }
@@ -385,14 +388,16 @@ fn a_source_routes_by_its_own_route_else_the_blocks_and_own_checks_routed_cooee_
         route::of(&signals, &get(&st, &g)),
         Route {
             kind: RouteKind::Off,
-            passthrough: false
+            passthrough: false,
+            fleet: None,
         }
     );
     assert_eq!(
         route::of(&signals, &get(&st, &own)),
         Route {
             kind: RouteKind::Cooee,
-            passthrough: true
+            passthrough: true,
+            fleet: None,
         }
     );
 }

@@ -58,6 +58,10 @@ fn start(dir: &Path, config: &str) -> Serve {
         .args(["--listen", "127.0.0.1:0"])
         .current_dir(dir)
         .env("HOME", dir)
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", dir.join("bin").display()),
+        )
         .env("BEACON_SPEEDUP", "60")
         .env("BEACON_LAUNCHCTL", "true")
         .stdout(Stdio::piped())
@@ -296,4 +300,129 @@ fn a_crash_record_appended_to_a_service_log_opens_its_signal_on_the_hub() {
         )
     );
     assert_eq!(signals(&serve.addr)["signals"].as_array().unwrap().len(), 1);
+}
+
+fn drover_routed(dir: &Path, route: &str, stub: Option<&str>) -> Serve {
+    if let Some(body) = stub {
+        let bin = dir.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let script = format!(
+            "#!/bin/sh\nprintf '%s\\0' \"$@\" > {}/args\n{body}\n",
+            dir.display()
+        );
+        std::fs::write(bin.join("drover"), script).unwrap();
+        Command::new("chmod")
+            .args(["+x", "bin/drover"])
+            .current_dir(dir)
+            .status()
+            .unwrap();
+    }
+    let source = json!({ "kind": "checks", "route": route, "fleet": "ops" });
+    let signals = json!({ "hub": "box", "fleet": "home", "sources": { "beacon": source } });
+    start(dir, &config(dir, Some(signals)))
+}
+
+#[test]
+fn the_desk_and_issue_routes_run_drover_signal_and_keep_its_first_line() {
+    for route in ["desk", "issue"] {
+        let dir = scratch(&format!("drover-{route}"));
+        let serve = drover_routed(&dir, route, Some("echo \"desk t475\"; echo second"));
+        wait_for("fired", || {
+            signals(&serve.addr)["signals"][0]["fired"].is_object()
+        });
+        let s = signals(&serve.addr)["signals"][0].clone();
+        assert_eq!(
+            (&s["state"], &s["fired"]["route"]),
+            (&json!("routed"), &json!(route))
+        );
+        assert_eq!(s["fired"]["reference"], "desk t475");
+        let raw = std::fs::read_to_string(dir.join("args")).unwrap();
+        let args: Vec<&str> = raw.trim_end_matches('\0').split('\0').collect();
+        let text = format!(
+            "{}\n\n{}",
+            s["title"].as_str().unwrap(),
+            s["detail"].as_str().unwrap()
+        );
+        let mut want = vec![
+            "signal",
+            "ops",
+            "--source",
+            "beacon",
+            "--key",
+            s["id"].as_str().unwrap(),
+            "--text",
+            &text,
+        ];
+        if route == "issue" {
+            want.push("--issue");
+        }
+        assert_eq!(args, want);
+    }
+}
+
+#[test]
+fn the_block_fleet_stands_in_for_a_source_without_one() {
+    let dir = scratch("drover-block-fleet");
+    std::fs::create_dir_all(dir.join("bin")).unwrap();
+    std::fs::write(
+        dir.join("bin/drover"),
+        format!(
+            "#!/bin/sh\necho \"$2\" > {}/fleet\necho ok\n",
+            dir.display()
+        ),
+    )
+    .unwrap();
+    Command::new("chmod")
+        .args(["+x", "bin/drover"])
+        .current_dir(&dir)
+        .status()
+        .unwrap();
+    let signals_block = json!({ "hub": "box", "fleet": "home", "sources": { "beacon": { "kind": "checks", "route": "desk" } } });
+    let serve = start(&dir, &config(&dir, Some(signals_block)));
+    wait_for("fired", || {
+        signals(&serve.addr)["signals"][0]["fired"].is_object()
+    });
+    assert_eq!(
+        std::fs::read_to_string(dir.join("fleet")).unwrap(),
+        "home\n"
+    );
+}
+
+#[test]
+fn a_drover_that_fails_times_out_or_is_missing_leaves_the_signal_failing_with_why() {
+    let cases = [
+        (
+            "exit",
+            Some("echo \"REFUSED X: nope\" >&2; exit 3"),
+            "drover failed: REFUSED X: nope",
+        ),
+        ("timeout", Some("exec sleep 30"), "drover: timeout after 0s"),
+        (
+            "missing",
+            None,
+            "drover: No such file or directory (os error 2)",
+        ),
+    ];
+    for (name, stub, error) in cases {
+        let dir = scratch(&format!("drover-{name}"));
+        let serve = drover_routed(&dir, "desk", stub);
+        wait_for(name, || {
+            signals(&serve.addr)["signals"][0]["failing"].is_object()
+        });
+        let s = signals(&serve.addr)["signals"][0].clone();
+        assert_eq!(
+            (&s["state"], &s["fired"]),
+            (&json!("new"), &Value::Null),
+            "{name}"
+        );
+        assert_eq!(
+            (&s["failing"]["tries"], &s["failing"]["error"]),
+            (&json!(1), &json!(error)),
+            "{name}"
+        );
+        assert!(
+            s["failing"]["next_at"].as_str().unwrap() > s["since"].as_str().unwrap(),
+            "{s}"
+        );
+    }
 }

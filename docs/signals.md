@@ -85,7 +85,11 @@ counts into the signal, and `up` resolves it.
   "message":<title>,"at":…}` through the `--notify` webhook, batched like every other change. A fired signal
   resolved by its source's recovery sends one more event with `"status":"up"`. Without `--notify` the route
   fails.
-- `desk`, `issue`: the drover routes. They are not built yet, so these signals show as failing.
+- `desk`: runs `drover signal <fleet> --source <source> --key <signal id> --text <title and detail>` with the
+  `drover` on serve's `PATH`. The fleet is the source's `fleet`, else the block's. Exit 0 within 30 s fires the
+  signal, and the first output line (`desk t475`) is kept as its reference. A non-zero exit, a timeout or no
+  `drover` on the path fails the route with the error.
+- `issue`: the same command with `--issue`, so drover files an issue straight away.
 
 A route that fails is retried 1, 5 and 30 minutes later. After that it waits for the signal's next occurrence.
 While it fails, the signal carries `failing` with the try count, the next retry and the error.

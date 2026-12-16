@@ -82,10 +82,10 @@ fn route_due(hub: &Hub) {
     };
     let (due, recovered) = hub.signals_in(&config, take).unwrap_or_default();
     for s in due {
-        let r = route::fire(route::of(signals, &s), &s, &hub.name, now, hub.cooee());
+        let r = route::fire(&route::of(signals, &s), &s, &hub.name, now, hub.cooee());
         hub.signals_in(&config, |st| st.fired(&s.id, r, unix_now()));
     }
     for s in recovered {
-        route::recovered(route::of(signals, &s), &s, &hub.name, hub.cooee());
+        route::recovered(&route::of(signals, &s), &s, &hub.name, hub.cooee());
     }
 }

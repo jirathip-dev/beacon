@@ -34,6 +34,18 @@ pub fn output(program: &str, args: &[&str], timeout: Duration) -> Option<String>
     }
 }
 
+/// Runs `program` with `args`, no shell: its first output line on exit 0 within `timeout`, else why not.
+pub fn first_line(program: &str, args: &[&str], timeout: Duration) -> Result<String, String> {
+    let mut cmd = Command::new(program);
+    cmd.args(args);
+    match spawn_and_wait(cmd, timeout, false) {
+        Ok(Some((true, output))) => Ok(cut(output.lines().next().unwrap_or("").trim())),
+        Ok(Some((false, output))) => Err(cut(&format!("{program} failed: {}", last_line(&output)))),
+        Ok(None) => Err(format!("{program}: timeout after {}s", timeout.as_secs())),
+        Err(e) => Err(cut(&format!("{program}: {e}"))),
+    }
+}
+
 fn spawn_and_wait(
     mut cmd: Command,
     timeout: Duration,
