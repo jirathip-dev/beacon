@@ -26,7 +26,7 @@ schemas in `../beacon/` gain. D1–D11 are in `../beacon/adr.md` and are not cha
 5. **Discovery on Linux**: fixtures captured on a boat, then `jobs/systemd.rs`.
 6. **App**: `name` and `group` on `CheckResult`, `host` on `MonitorResult`, the job rows in `Refresher`,
    `Model.host(of:)` removed; the verify fixture, recipe and 390 shot.
-7. **Migration**: `docs/hosts/mini.json` and the README's setup lines.
+7. **Migration**: `docs/hosts/mac.json` and the README's setup lines.
 
 Slices 1 to 4 and 7 make the Mini whole. Slice 5 can land later without changing them: on Linux, serve
 before slice 5 finds no jobs.

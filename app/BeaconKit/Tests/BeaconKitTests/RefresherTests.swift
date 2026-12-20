@@ -39,7 +39,7 @@ func config(_ monitors: String, hosts: String = "{}") throws -> MonitorsConfig {
     try JSONDecoder().decode(MonitorsConfig.self, from: Data(#"{"version":1,"monitors":[\#(monitors)],"hosts":\#(hosts)}"#.utf8))
 }
 
-let hostURL = "https://mini.ts.net/status"
+let hostURL = "https://host.example.ts.net/status"
 let hosts = #"{"mini":{"url":"\#(hostURL)","timeout_s":4,"checks":[]}}"#
 let heartbeats = #"{"type":"heartbeat","name":"Backup","group":"mini","host":"mini","id":"backup"},{"type":"heartbeat","name":"Disk","group":"mini","host":"mini","id":"disk"}"#
 let serveBody = #"{"version":1,"host":"mini","future":1,"checks":{"backup":{"status":"down","message":"stale","since":"2026-11-12T03:00:04Z","x":2}}}"#

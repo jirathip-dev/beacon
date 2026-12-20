@@ -2,7 +2,7 @@ import BeaconKit
 import Foundation
 import Testing
 
-private let url = URL(string: "https://mini.example.ts.net/config")!
+private let url = URL(string: "https://my-mac.example.ts.net/config")!
 private let body = #"{"version":1,"monitors":[{"type":"tcp","name":"a","group":"g","host":"a","port":1}]}"#
 
 private func store(_ t: MockTransport) -> ConfigStore {

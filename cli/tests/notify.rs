@@ -801,3 +801,83 @@ fn a_polled_hosts_new_unreviewed_job_is_announced_once() {
         )
     );
 }
+
+#[test]
+fn the_checks_source_routed_cooee_sends_todays_events_and_routed_off_sends_none_but_counts() {
+    let with = |route: &str, checks: &[Value], remotes: &[(&str, &str, u8)]| {
+        let mut v: Value = serde_json::from_str(&config(checks, remotes)).unwrap();
+        v["signals"] =
+            json!({ "hub": "box", "sources": { "beacon": { "kind": "checks", "route": route } } });
+        v.to_string()
+    };
+    let hook = receiver(200);
+    let r1 = Fake::start(host(&[("disk", "uudd")]));
+    let checks = [own("cooee", "fall", "uudd")];
+    let remotes = [("r1", r1.url("/status"), 5)];
+    let remotes: Vec<_> = remotes
+        .iter()
+        .map(|(n, u, t)| (*n, u.as_str(), *t))
+        .collect();
+    let serve = Serve::start("cooee", &with("cooee", &checks, &remotes), &hook);
+    wait("two changes", || hook.changes().len() >= 2);
+    settle();
+    let mut posts = hook.changes();
+    posts.sort_by_key(|p| p["host"].to_string());
+    let keys: Vec<_> = posts
+        .iter()
+        .map(|p| {
+            (
+                p["kind"].clone(),
+                p["host"].clone(),
+                p["check"].clone(),
+                p["status"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            (json!("check"), json!("box"), json!("fall"), json!("down")),
+            (json!("check"), json!("r1"), json!("disk"), json!("down")),
+        ]
+    );
+    let get = |addr: &str| {
+        let mut tcp = TcpStream::connect(addr).unwrap();
+        write!(
+            tcp,
+            "GET /signals HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut reply = String::new();
+        tcp.read_to_string(&mut reply).unwrap();
+        let body: Value = serde_json::from_str(reply.split_once("\r\n\r\n").unwrap().1).unwrap();
+        body["signals"].as_array().unwrap().clone()
+    };
+    let routed = get(&serve.addr);
+    let mut fps: Vec<_> = routed
+        .iter()
+        .map(|s| (s["fingerprint"].clone(), s["state"].clone()))
+        .collect();
+    fps.sort_by_key(|f| f.0.to_string());
+    assert_eq!(
+        fps,
+        [
+            (json!("box/fall"), json!("routed")),
+            (json!("r1/disk"), json!("routed"))
+        ]
+    );
+    assert_eq!(routed[0]["fired"]["route"], "cooee");
+    drop(serve);
+    let quiet = receiver(200);
+    let r2 = Fake::start(host(&[("disk", "uudd")]));
+    let remotes = [("r2", r2.url("/status"), 5)];
+    let remotes: Vec<_> = remotes
+        .iter()
+        .map(|(n, u, t)| (*n, u.as_str(), *t))
+        .collect();
+    let checks = [own("off", "fall", "uudd")];
+    let serve = Serve::start("off", &with("off", &checks, &remotes), &quiet);
+    wait("two signals", || get(&serve.addr).len() >= 2);
+    settle();
+    assert_eq!(quiet.got().len(), 0, "routed off replaces the events");
+}

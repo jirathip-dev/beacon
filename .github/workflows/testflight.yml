@@ -1,0 +1,38 @@
+name: testflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit sha to build (default the dispatched ref)
+        required: false
+        default: ""
+        type: string
+      upload:
+        description: Upload the build to TestFlight
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+
+jobs:
+  testflight:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - name: Build and export, uploading only when asked
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TESTFLIGHT_UPLOAD: ${{ inputs.upload }}
+        run: bash scripts/testflight.sh

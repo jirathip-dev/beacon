@@ -201,7 +201,7 @@ The ring file, `times/<id>.bin`, little-endian, 5 776 bytes:
 its hour's slot again from that hour's minute slots up to this minute, set `last`. It keeps no running sum,
 so a restart loses nothing and writing the same minute twice changes nothing.
 
-### Swift (`app/BeaconKit/History.swift`)
+### Swift (`app/BeaconKit/Sources/BeaconKit/History.swift`)
 
 ```swift
 public struct HistoryBody: Decodable, Sendable { let version: Int; let host: String; let gaps: [[Int]]

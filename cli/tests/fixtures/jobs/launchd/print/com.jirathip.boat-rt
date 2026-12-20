@@ -1,6 +1,6 @@
 gui/501/com.jirathip.boat-rt = {
 	active count = 1
-	path = /Users/owner/Library/LaunchAgents/com.jirathip.boat-rt.plist
+	path = /Users/user/Library/LaunchAgents/com.jirathip.boat-rt.plist
 	type = LaunchAgent
 	state = not running
 

@@ -4,7 +4,7 @@ import Synchronization
 
 /// The only network the probes and the config store use; tests pass a mock.
 public protocol Transport: Sendable {
-    /// One GET with a total timeout and the leaf certificate's notAfter. A timeout throws `URLError(.timedOut)`.
+    /// One request (a GET, or the signals POST) with a total timeout and the leaf certificate's notAfter. A timeout throws `URLError(.timedOut)`.
     func get(_ request: URLRequest, timeout: Int) async throws -> (Data, HTTPURLResponse, Date?)
     /// Completes once a TCP connection is ready. A timeout throws `URLError(.timedOut)`.
     func connect(host: String, port: Int, timeout: Int) async throws

@@ -68,7 +68,7 @@ enum Fixture {
 
     static let fresh = ListState(groups: groups, configFrom: nil, offline: false, checked: "09:31")
 
-    static let miniHost = "jirathips-mac-mini.tail8c3301.ts.net"
+    static let miniHost = "my-mac.example.ts.net"
     static let miniURL = "https://\(miniHost)/config"
     static let unreachable = "can't reach the Mini: is Tailscale on?"
     static let connected = Connected(host: miniHost, fetched: "09:31", lastError: nil)

@@ -44,6 +44,7 @@ impl Hub {
             let entry = w.get(id).filter(|e| e.0 == born);
             entry.map(|e| (e.1.clone(), e.2))
         };
-        notify::watch(id.as_str(), target, &n.events, &n.down);
+        let send = |e| self.change(&self.config(), e);
+        notify::watch(id.as_str(), target, send, &n.down);
     }
 }

@@ -1,6 +1,6 @@
 gui/501/com.jirathip.ttyd = {
 	active count = 1
-	path = /Users/owner/Library/LaunchAgents/com.jirathip.ttyd.plist
+	path = /Users/user/Library/LaunchAgents/com.jirathip.ttyd.plist
 	type = LaunchAgent
 	state = running
 

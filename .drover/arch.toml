@@ -1,9 +1,9 @@
 frozen = [
     "README.md",
     ".github/workflows/ci.yml",
-    "ci/cap.toml",
     "docs/architecture/beacon/adr.md",
     "cli/src/main.rs",
+    "app/Beacon/Views.swift",
 ]
 generated = [
     "cli/src/lib.rs",
@@ -12,15 +12,11 @@ generated = [
     "cli/src/serve/each/mod.rs",
 ]
 generate = "sh scripts/gen.sh"
-shared = ["cli/Cargo.toml", "cli/src/install.rs", "cli/src/status.rs"]
+shared = ["cli/Cargo.toml", "cli/src/install.rs", "cli/src/status.rs", ".drover/arch.toml"]
 
 [[collect]]
 dir = "docs"
 glob = "*.md"
-
-[[collect]]
-dir = "ci/cap.d"
-glob = "*.toml"
 
 [[collect]]
 dir = "docs/architecture"
@@ -29,6 +25,14 @@ glob = "*/README.md"
 [[collect]]
 dir = "cli/src/cmd"
 glob = "*.rs"
+
+[[collect]]
+dir = "app/Beacon/Screens"
+glob = "*.swift"
+
+[[collect]]
+dir = "app/Beacon/Parts"
+glob = "*.swift"
 
 [[layer]]
 name = "lib"
@@ -57,6 +61,36 @@ pattern = "each::"
 paths = ["cli/src/serve/once/*.rs", "cli/src/serve/each/*.rs"]
 reason = "a part reports to the hub and never names another part"
 
+[[ban]]
+pattern = "import "
+paths = ["app/Beacon/*.swift"]
+except = ["app/Beacon/BeaconApp.swift", "app/Beacon/Root.swift", "app/Beacon/Nav.swift"]
+reason = "a view is one file in Screens/ or Parts/; the top folder holds the app, Root and Nav only"
+
+[[ban]]
+pattern = "Model"
+paths = ["app/Beacon/Parts/*.swift"]
+reason = "a part takes values and closures; only a screen reads the model"
+
+[[ban]]
+pattern = "Nav"
+paths = ["app/Beacon/Parts/*.swift"]
+reason = "a part takes values and closures; only a screen opens a screen"
+
+[[ban]]
+pattern = "route::"
+paths = ["cli/src/signal.rs", "cli/src/service.rs", "cli/src/grafana.rs", "cli/src/hook.rs", "cli/src/serve/each/*.rs", "cli/src/serve/http.rs"]
+reason = "inputs hand the hub occurrences; only serve/once/signals.rs fires a route"
+
+[[ban]]
+pattern = "std::fs"
+paths = ["cli/src/signal.rs"]
+reason = "the store is pure; serve/once/signals.rs loads and saves it"
+
+[[size]]
+paths = ["app/Beacon/Root.swift"]
+max_file_lines = 70
+
 [[size]]
 paths = ["cli/Cargo.toml"]
 max_file_lines = 70
@@ -72,3 +106,14 @@ max_file_lines = 150
 [[size]]
 paths = ["cli/src/serve/**"]
 max_file_lines = 160
+
+[[size]]
+paths = [".drover/arch.toml"]
+max_file_lines = 120
+
+[docs]
+paths = ["docs/**/*.md", "README.md"]
+watch = ["cli/src/config.rs", "cli/tests/config.rs"]
+
+[comments]
+policy = "strict"

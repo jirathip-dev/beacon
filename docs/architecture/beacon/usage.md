@@ -28,7 +28,7 @@ HTTP/2 304
 
 `/metrics` (D10) is served by the same process on the same port: its `curl` and its callers are in `metrics.md`.
 
-A sample launchd `ProgramArguments`: `["/Users/me/.cargo/bin/beacon", "serve", "--config", "/Users/me/monitors.json"]`, with `KeepAlive` true.
+A sample launchd `ProgramArguments`: `["/Users/user/.cargo/bin/beacon", "serve", "--config", "/Users/user/monitors.json"]`, with `KeepAlive` true.
 
 ```sh
 $ beacon run --config ./monitors.json --host macmini    # one round, for trying a command out and for CI

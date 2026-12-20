@@ -1,6 +1,6 @@
 gui/501/com.jirathip.caffeinate = {
 	active count = 1
-	path = /Users/owner/Library/LaunchAgents/com.jirathip.caffeinate.plist
+	path = /Users/user/Library/LaunchAgents/com.jirathip.caffeinate.plist
 	type = LaunchAgent
 	state = running
 

@@ -278,3 +278,136 @@ fn jobs_block_parses_and_rejects_bad_labels_reviews_and_reserved_ids() {
     let running = &config.hosts.values().next().unwrap().jobs;
     assert!(matches!(running.get("x"), Some(Review::Keep(k)) if k.running));
 }
+
+fn signals(block: Value) -> impl FnOnce(&mut Value) {
+    move |v: &mut Value| v["signals"] = block
+}
+
+#[test]
+fn signals_block_parses_every_source_kind_and_rejects_bad_ones() {
+    use beacon::signal::RouteKind;
+    use beacon::sources::SourceKind;
+    let mut v = example();
+    signals(json!({ "hub": "macmini", "fleet": "beacon", "sources": {
+        "beacon": { "kind": "checks", "route": "cooee" },
+        "drover": { "kind": "service", "log": "~/.local/state/drover/drover.log", "status": "http://127.0.0.1:7979/status", "fleet": "drover" },
+        "shed": { "kind": "service", "status": "http://[::1]:7870/status" },
+        "grafana": { "kind": "grafana", "url": "https://acme.grafana.net", "token": "GRAFANA_TOKEN", "route": "issue" },
+        "cooee": { "kind": "hook", "secret": "HOOK_COOEE", "route": "off" } } }))(&mut v);
+    let s = parse(&v.to_string()).unwrap().signals.unwrap();
+    assert_eq!(s.route, RouteKind::Desk, "desk is the default route");
+    let grafana = s.sources.values().find_map(|src| match &src.kind {
+        SourceKind::Grafana { every_s, .. } => Some(*every_s),
+        _ => None,
+    });
+    assert_eq!(grafana, Some(60));
+    assert_eq!(s.sources.len(), 5);
+    let checks = |route: &str| json!({ "kind": "checks", "route": route });
+    let one = |src: Value| signals(json!({ "hub": "macmini", "sources": { "x": src } }));
+    rejects(
+        signals(json!({ "hub": "nope" })),
+        "signals: hub \"nope\" is not a key of hosts",
+    );
+    rejects(
+        signals(json!({ "hub": "macmini", "extra": 1 })),
+        "unknown field `extra`",
+    );
+    rejects(
+        one(json!({ "kind": "checks", "route": "off", "when": 1 })),
+        "unknown field `when`",
+    );
+    rejects(
+        one(json!({ "kind": "checks", "route": "off", "url": "https://g" })),
+        "unknown field `url` for kind checks",
+    );
+    rejects(one(json!({ "kind": "ping" })), "unknown variant `ping`");
+    rejects(
+        one(json!({ "kind": "checks" })),
+        "source \"x\": a desk or issue route needs a fleet",
+    );
+    rejects(one(checks("issue")), "needs a fleet");
+    rejects(
+        signals(json!({ "hub": "macmini", "sources": { "a": checks("off"), "b": checks("off") } })),
+        "at most one source of kind checks",
+    );
+    rejects(
+        |v| {
+            v["hosts"]["macmini"]["checks"][0]["id"] = json!("svc-drover");
+            v["signals"] = json!({ "hub": "macmini" });
+        },
+        "ids starting with svc- are reserved for services",
+    );
+    rejects(
+        signals(json!({ "hub": "macmini", "sources": { "Bad": checks("off") } })),
+        "invalid source id",
+    );
+    for status in [
+        "http://localhost:1/status",
+        "https://127.0.0.1:1/s",
+        "http://127.0.0.1/status",
+        "http://127.0.0.1:0/s",
+        "http://10.0.0.1:80/s",
+    ] {
+        rejects(
+            one(json!({ "kind": "service", "status": status, "route": "off" })),
+            "invalid status",
+        );
+    }
+    rejects(
+        one(json!({ "kind": "service", "route": "off" })),
+        "needs `log` or `status`",
+    );
+    rejects(
+        one(json!({ "kind": "service", "log": "rel/x.log", "route": "off" })),
+        "invalid log",
+    );
+    rejects(
+        one(json!({ "kind": "grafana", "url": "http://g", "token": "T", "route": "off" })),
+        "want https://",
+    );
+    rejects(
+        one(json!({ "kind": "grafana", "url": "https://g", "token": "t-lower", "route": "off" })),
+        "invalid secret name",
+    );
+    rejects(
+        one(
+            json!({ "kind": "grafana", "url": "https://g", "token": "T", "every_s": 29, "route": "off" }),
+        ),
+        "every_s 29 out of 30",
+    );
+    rejects(
+        one(json!({ "kind": "grafana", "url": "https://g", "route": "off" })),
+        "needs `token`",
+    );
+    rejects(
+        one(json!({ "kind": "hook", "route": "off" })),
+        "needs `secret`",
+    );
+    let mut v = example();
+    v["signals"] = json!({ "hub": "macmini", "sources": {} });
+    let text = v.to_string().replace(
+        "\"sources\":{}",
+        "\"sources\":{\"a\":{\"kind\":\"checks\",\"route\":\"off\"},\"a\":{\"kind\":\"hook\",\"secret\":\"S\",\"route\":\"off\"}}",
+    );
+    let err = parse(&text).unwrap_err();
+    assert!(err.contains("duplicate source \"a\""), "{err}");
+    assert!(parse(EXAMPLE).unwrap().signals.is_none());
+}
+
+#[test]
+fn check_command_reports_a_bad_signals_block() {
+    let mut v = example();
+    v["signals"] = json!({ "hub": "macmini", "sources": { "x": { "kind": "checks" } } });
+    let path = format!("{}/signals-bad.json", env!("CARGO_TARGET_TMPDIR"));
+    std::fs::write(&path, v.to_string()).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_beacon"))
+        .args(["check", &path])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("signals: source \"x\": a desk or issue route needs a fleet"),
+        "{err}"
+    );
+}

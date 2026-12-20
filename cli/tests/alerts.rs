@@ -82,7 +82,7 @@ fn a_single_change_is_a_one_item_batch_named_by_its_host_and_check() {
 #[test]
 fn a_host_down_plus_its_3_checks_give_one_item_and_its_checks_get_no_reminders() {
     let (t, mut alerts) = (timing(4, 3), Alerts::default());
-    let (mut boat, mut other) = (Tracker::new("boat-dev-2"), Tracker::new("mini"));
+    let (mut boat, mut other) = (Tracker::new("boat-vm-2"), Tracker::new("mini"));
     for id in ["a", "b", "c"] {
         alerts.change(down(&mut boat, id), Duration::ZERO);
     }
@@ -93,7 +93,7 @@ fn a_host_down_plus_its_3_checks_give_one_item_and_its_checks_get_no_reminders()
     assert_eq!(changes.len(), 1, "{changes:?}");
     assert_eq!(
         (&changes[0]["kind"], &changes[0]["host"]),
-        (&json!("host"), &json!("boat-dev-2"))
+        (&json!("host"), &json!("boat-vm-2"))
     );
     alerts.change(down(&mut other, "x"), 100 * S);
     let got = sent(&mut alerts, 100 * S, 140 * S, &t);
@@ -105,7 +105,7 @@ fn a_host_down_plus_its_3_checks_give_one_item_and_its_checks_get_no_reminders()
         .iter()
         .map(|c| c["message"].clone())
         .collect();
-    assert_eq!(reminded, ["still down: boat-dev-2 for 4h"]);
+    assert_eq!(reminded, ["still down: boat-vm-2 for 4h"]);
 }
 
 #[test]

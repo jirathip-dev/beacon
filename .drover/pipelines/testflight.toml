@@ -1,0 +1,10 @@
+on = ["merge"]
+branch = "main"
+
+[[step]]
+name = "upload"
+needs = ["os:macos"]
+approve = true
+timeout = "60m"
+secrets = ["ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_P8"]
+run = "bash scripts/testflight.sh"

@@ -133,10 +133,11 @@ Options considered:
   - Locks: no lock is held across network, disk or a subprocess. Checks, the git pull, the config read and
     log writes run with no lock held, and the request path reads only the pre-rendered cells. Serve's only
     disk writes are the rotation and the trim, both on the reload thread.
-  - Latency: `/status` and `/metrics` answer with a p99 of at most 2 ms (all 3000 polls of one run) from 50
-    concurrent kept-alive clients. Meanwhile a check hangs on a host that accepts and never answers, and the
-    config file is a FIFO with no writer, so the reload thread is stuck in a disk read. A slow webhook joins
-    this test when #37 adds the webhook.
+  - Latency: `/status` and `/metrics` answer with a p99 at most 2 ms over a bare tiny_http server's (same four
+    answerers) that the same 50 concurrent kept-alive clients poll alongside, over all 3000 polls of one run, so
+    a busy CI host's scheduling delay is not counted against serve. Meanwhile a check hangs on a host that
+    accepts and never answers, and the config file is a FIFO with no writer, so the reload thread is stuck in
+    a disk read. A slow webhook joins this test when #37 adds the webhook.
   - Soak: `BEACON_SPEEDUP=8640` runs a simulated 24 h in 10 s. Serve starts with a 630 KB `serve.log`
     and a 21 MB stale file. The git remote goes away and comes back every 250 ms, and a check flaps. Logs
     and the folder are sampled throughout and must stay within their caps, with at most one `git pull`
@@ -286,7 +287,7 @@ stopped answering. cooee already takes a signed webhook (`POST /hooks/in/<id>`, 
   `ISC` and `CDLA-Permissive-2.0`, the licenses of rustls's `ring`, `rustls-webpki`, `untrusted` and
   `webpki-roots`.
 - **Grouping (#41, q2458).** The first change opens a 30 s window; when it closes, one POST lists every change
-  in it: `{"kind":"batch","summary":"boat-dev-2 down, 3 checks down","changes":[<change objects>],"at":…}`,
+  in it: `{"kind":"batch","summary":"boat-vm-2 down, 3 checks down","changes":[<change objects>],"at":…}`,
   `Content-Type: application/json`. A window with one change is a one-item batch whose summary names it
   (`box/disk down`). A host that is down swallows its own checks: their changes and reminders are not listed
   while it is down.
@@ -321,7 +322,7 @@ stopped answering. cooee already takes a signed webhook (`POST /hooks/in/<id>`, 
 - A plain `http://` serve URL needs an ATS exception in the app. The recommended setup avoids
   that with `tailscale serve` (D3), so the app ships with `NSAllowsLocalNetworking` only.
 - Repo layout for impl: `cli/` (crate), `app/` (`Beacon.xcodeproj`, `BeaconKit` package),
-  `docs/`, `scripts/line-cap.sh`, `ci/cap.toml`, `.github/workflows/ci.yml`,
+  `docs/`, the old single CI workflow,
   `.herdsman/rules.md`. The line cap counts non-test lines in `cli/src` and in `app/**/*.swift`
   outside `*Tests*`.
 
