@@ -65,7 +65,7 @@ $ beacon signals --json      # the GET /signals body as is
 ```sh
 body='{"fingerprint":"deploy-failed:web","title":"deploy of web failed","detail":"exit 1 at step migrate","at":"2026-12-14T09:20:00Z"}'
 sig="sha256=$(printf %s "$body" | openssl dgst -sha256 -hmac "$HOOK_COOEE" -hex | cut -d' ' -f2)"
-curl -fsS https://mini.tail1234.ts.net/signals/in/cooee \
+curl -fsS https://<host>.<tailnet>.ts.net/signals/in/cooee \
   -H 'Content-Type: application/json' -H "X-Signature-256: $sig" -d "$body"
 # 202 {"id":"7d10aa3b"}
 ```

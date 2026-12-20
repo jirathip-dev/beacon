@@ -155,7 +155,7 @@ the same scheme beacon signs its own webhooks with ([alerts.md](alerts.md)):
 ```sh
 body='{"fingerprint":"deploy-failed:web","title":"deploy of web failed","at":"2026-12-14T09:20:00Z"}'
 sig="sha256=$(printf %s "$body" | openssl dgst -sha256 -hmac "$HOOK_COOEE" -hex | cut -d' ' -f2)"
-curl -fsS https://mini.tail1234.ts.net/signals/in/cooee -H "X-Signature-256: $sig" -d "$body"
+curl -fsS https://<host>.<tailnet>.ts.net/signals/in/cooee -H "X-Signature-256: $sig" -d "$body"
 ```
 
 The answers:
