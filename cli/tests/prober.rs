@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
-const TLS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/tls");
+mod tls;
 
 struct Fake {
     port: u16,
@@ -185,7 +185,10 @@ fn config(monitors: &[Value], checks: &[Value]) -> String {
 
 #[test]
 fn the_prober_keeps_times_and_incidents_and_notifies_and_other_hosts_probe_nothing() {
-    let fake = Fake::start(&format!("{TLS}/cert.pem"), &format!("{TLS}/key.pem"));
+    let fake = Fake::start(
+        &format!("{}/cert.pem", tls::dir()),
+        &format!("{}/key.pem", tls::dir()),
+    );
     let dir = scratch("probe");
     let monitors = [
         http("Ok", &fake.url("/ok"), &json!({ "keyword": "beacon" })),
@@ -197,7 +200,7 @@ fn the_prober_keeps_times_and_incidents_and_notifies_and_other_hosts_probe_nothi
     std::fs::write(dir.join("notify.json"), hook).unwrap();
     let mode = std::os::unix::fs::PermissionsExt::from_mode(0o600);
     std::fs::set_permissions(dir.join("notify.json"), mode).unwrap();
-    let ca = format!("{TLS}/ca.pem");
+    let ca = format!("{}/ca.pem", tls::dir());
     let prober = serve(&dir, "box", &ca, true);
     let (h, _) = poll(&prober.addr, "/history", |h| {
         monitor(h, "Hang")["down"][0]["message"] == "timeout after 1s"
@@ -263,65 +266,7 @@ fn the_prober_keeps_times_and_incidents_and_notifies_and_other_hosts_probe_nothi
 fn a_certificate_expiring_in_10_days_is_down_unless_cert_warn_days_is_shorter() {
     let dir = scratch("cert");
     let d = dir.display();
-    let ext = dir.join("ext");
-    std::fs::write(&ext, "subjectAltName=IP:127.0.0.1\n").unwrap();
-    let ec = [
-        "-newkey",
-        "ec",
-        "-pkeyopt",
-        "ec_paramgen_curve:prime256v1",
-        "-nodes",
-    ];
-    let openssl = |args: &[&str]| {
-        let ok = Command::new("openssl")
-            .args(args)
-            .current_dir(&dir)
-            .output()
-            .unwrap();
-        assert!(ok.status.success(), "openssl {args:?}: {ok:?}");
-    };
-    openssl(
-        &[
-            &["req", "-x509"][..],
-            &ec,
-            &[
-                "-keyout", "ca.key", "-out", "ca.pem", "-days", "30", "-subj", "/CN=t",
-            ],
-        ]
-        .concat(),
-    );
-    openssl(
-        &[
-            &["req"][..],
-            &ec,
-            &[
-                "-keyout",
-                "key.pem",
-                "-out",
-                "leaf.csr",
-                "-subj",
-                "/CN=127.0.0.1",
-            ],
-        ]
-        .concat(),
-    );
-    openssl(&[
-        "x509",
-        "-req",
-        "-in",
-        "leaf.csr",
-        "-CA",
-        "ca.pem",
-        "-CAkey",
-        "ca.key",
-        "-CAcreateserial",
-        "-days",
-        "10",
-        "-extfile",
-        "ext",
-        "-out",
-        "cert.pem",
-    ]);
+    tls::make(&dir, 10);
     let fake = Fake::start(&format!("{d}/cert.pem"), &format!("{d}/key.pem"));
     let monitors = [
         http("Soon", &fake.url("/"), &json!({})),

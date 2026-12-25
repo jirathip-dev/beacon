@@ -10,6 +10,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
+mod tls;
+
 const SPEEDUP: u64 = 60;
 const WINDOW: Duration = Duration::from_secs(10);
 const REAL_S: f64 = 600.0;
@@ -18,7 +20,6 @@ const CLIENTS: usize = 50;
 const ANSWERERS: usize = 4;
 const POLLS: usize = 60;
 const POLL_EVERY: Duration = Duration::from_millis(50);
-const TLS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/tls");
 static ALONE: Mutex<()> = Mutex::new(());
 const FAKE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/jobs/fake");
 const JOBS: usize = 50;
@@ -93,7 +94,7 @@ impl Serve {
             .env("FAKE_JOBS", &jobs)
             .env("HOME", format!("{root}/home"))
             .env("TMPDIR", format!("{root}/tmp"))
-            .env("SSL_CERT_FILE", format!("{TLS}/ca.pem"))
+            .env("SSL_CERT_FILE", format!("{}/ca.pem", tls::dir()))
             .stdout(Stdio::piped())
             .stderr(log)
             .spawn()
@@ -205,11 +206,11 @@ fn config_json(host_urls: &[String], checks: &[Value], monitors: usize) -> Strin
 fn web() -> u16 {
     static PORT: OnceLock<u16> = OnceLock::new();
     *PORT.get_or_init(|| {
-        let certs = CertificateDer::pem_file_iter(format!("{TLS}/cert.pem"))
+        let certs = CertificateDer::pem_file_iter(format!("{}/cert.pem", tls::dir()))
             .unwrap()
             .map(Result::unwrap)
             .collect();
-        let key = PrivateKeyDer::from_pem_file(format!("{TLS}/key.pem")).unwrap();
+        let key = PrivateKeyDer::from_pem_file(format!("{}/key.pem", tls::dir())).unwrap();
         let provider = Arc::new(rustls::crypto::ring::default_provider());
         let tls = ServerConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()

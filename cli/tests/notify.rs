@@ -12,7 +12,8 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const TLS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/tls");
+mod tls;
+
 const SECRET: &str = "s3cret-never-logged";
 
 enum Reply {
@@ -74,11 +75,11 @@ impl Fake {
 }
 
 fn tls() -> Arc<ServerConfig> {
-    let certs = CertificateDer::pem_file_iter(format!("{TLS}/cert.pem"))
+    let certs = CertificateDer::pem_file_iter(format!("{}/cert.pem", tls::dir()))
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    let key = PrivateKeyDer::from_pem_file(format!("{TLS}/key.pem")).unwrap();
+    let key = PrivateKeyDer::from_pem_file(format!("{}/key.pem", tls::dir())).unwrap();
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -257,7 +258,7 @@ fn beacon(dir: &std::path::Path) -> Command {
         .current_dir(dir)
         .env("HOME", dir)
         .env("BEACON_SPEEDUP", "60")
-        .env("SSL_CERT_FILE", format!("{TLS}/ca.pem"));
+        .env("SSL_CERT_FILE", format!("{}/ca.pem", tls::dir()));
     c
 }
 
